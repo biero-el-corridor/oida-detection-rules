@@ -1,0 +1,52 @@
+{
+  "name": "OIDA Modbus scan-fc",
+  "versions": {
+    "attack": "17",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Techniques ICS couvertes par les regles Suricata de detection du scan de codes de fonction Modbus d'OIDA (oida modbus --scan-fc).",
+  "filters": {
+    "platforms": ["None", "Windows", "Linux", "Embedded"]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "showID": true,
+    "showName": true
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "tactic": "discovery",
+      "score": 100,
+      "color": "#e60d0d",
+      "comment": "OIDA balaie les codes de fonction Modbus pour decouvrir les fonctions supportees par l'automate. Detecte par les regles atomiques SID 9999960 a 9999964 et la correlation SID 9999970.",
+      "enabled": true,
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "score": 100,
+      "color": "#e60d0d",
+      "comment": "OIDA interroge l'identite de l'equipement, code 17 Report Server ID et code 43 MEI (constructeur et modele). Detecte par SID 9999963 et la correlation SID 9999970.",
+      "enabled": true,
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": ["#ffffff", "#e60d0d"],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    {"label": "Couvert par mes regles Suricata", "color": "#e60d0d"}
+  ],
+  "metadata": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#205b8f",
+  "selectTechniquesAcrossTactics": true
+}

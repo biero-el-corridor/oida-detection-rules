@@ -1,0 +1,20 @@
+$ grep '"signature_id":9999970' logs/wazuhtest/eve.json | head -1 | sudo /var/ossec/bin/wazuh-logtest
+Starting wazuh-logtest v4.14.11
+
+**Phase 2: Completed decoding.
+        name: 'json'
+        alert.signature: 'OIDA Modbus scan-fc - function code sweep fingerprint'
+        alert.signature_id: '9999970'
+        event_type: 'alert'
+        src_ip: '127.0.0.1'
+        dest_ip: '127.0.0.1'
+        dest_port: '502'
+        proto: 'TCP'
+
+**Phase 3: Completed filtering (rules).
+        id: '100200'
+        level: '12'
+        description: 'OIDA Modbus function code sweep detecte par Suricata (correlation)'
+        groups: '['suricata', 'ics']'
+        firedtimes: '1'
+**Alert to be generated.
