@@ -1,12 +1,7 @@
-# Mapping MITRE ATT&CK ICS
+# MITRE ATT&CK ICS
 
-Le scan de codes de fonction Modbus d'OIDA correspond à deux techniques ICS de la tactique Discovery.
+Deux techniques de la catégorie Discovery :
+- T0846 Remote System Discovery, balayage des codes de fonction
+- T0888 Remote System Information Discovery, identification de l'équipement, codes 17 et 43
 
-| Technique | Nom | Ce qui correspond |
-|---|---|---|
-| T0846 | Remote System Discovery | Le balayage des codes de fonction pour découvrir ce que l'automate accepte |
-| T0888 | Remote System Information Discovery | Les codes 17 (Report Server ID) et 43 (MEI) qui récupèrent constructeur et modèle |
-
-Le fichier oida_modbus_scan-fc_mitre_ics.json est une couche prête à ouvrir dans le MITRE ATT&CK Navigator (mitre-attack.github.io/attack-navigator, Open Existing Layer, Upload from local). Les deux techniques y sont surlignées, avec en commentaire les SID des règles Suricata qui les détectent.
-
-La capture navigator_ics_matrix.png montre les deux techniques dans la matrice ICS.
+modbus_recon_mitre_ics.json s'ouvre dans le MITRE ATT&CK Navigator, Open Existing Layer puis Upload from local. Les techniques apparaissent en rouge, avec les règles en commentaire. Capture dans navigator_ics_matrix.png.

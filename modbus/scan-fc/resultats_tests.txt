@@ -1,15 +1,5 @@
-== captures/scan-fc-1.pcap
+Capture d'attaque scan-fc.pcap, SID declenches :
 9999960
 9999961
 9999962
-9999963
-9999964
 9999970
-== captures/scan-fc-2.pcap
-9999960
-9999961
-9999962
-9999963
-9999964
-9999970
-== captures/normal.pcap

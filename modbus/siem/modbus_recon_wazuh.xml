@@ -1,0 +1,18 @@
+<!--
+  Règle Wazuh pour la reconnaissance Modbus.
+  Dans /var/ossec/etc/rules/local_rules.xml du manager.
+  Reprend l'alerte de corrélation Suricata, SID 9999970, au niveau 12.
+  Wazuh ne gère pas les codes MITRE ICS, d'où l'avertissement sur T0846
+  et T0888. Il n'empêche pas le déclenchement.
+-->
+<group name="suricata,ics,">
+  <rule id="100200" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^9999970$</field>
+    <description>Reconnaissance Modbus, identification d'equipement detectee par Suricata</description>
+    <mitre>
+      <id>T0846</id>
+      <id>T0888</id>
+    </mitre>
+  </rule>
+</group>

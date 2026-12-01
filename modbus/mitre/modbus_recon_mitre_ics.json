@@ -1,0 +1,19 @@
+{
+  "name": "Reconnaissance Modbus",
+  "versions": { "attack": "17", "navigator": "5.1.0", "layer": "4.5" },
+  "domain": "ics-attack",
+  "description": "Techniques ICS couvertes par les regles Suricata de detection d'une reconnaissance Modbus.",
+  "sorting": 0,
+  "layout": { "layout": "side", "showID": true, "showName": true },
+  "hideDisabled": false,
+  "techniques": [
+    { "techniqueID": "T0846", "tactic": "discovery", "score": 100, "color": "#e60d0d", "comment": "Balayage des codes de fonction. Regles 9999960 a 9999962 et correlation 9999970.", "enabled": true, "showSubtechniques": false },
+    { "techniqueID": "T0888", "tactic": "discovery", "score": 100, "color": "#e60d0d", "comment": "Identification de l'equipement, codes 17 et 43. Regles 9999960, 9999961 et correlation 9999970.", "enabled": true, "showSubtechniques": false }
+  ],
+  "gradient": { "colors": ["#ffffff", "#e60d0d"], "minValue": 0, "maxValue": 100 },
+  "legendItems": [ { "label": "Couvert par mes regles Suricata", "color": "#e60d0d" } ],
+  "metadata": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#205b8f",
+  "selectTechniquesAcrossTactics": true
+}
