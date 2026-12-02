@@ -1,0 +1,112 @@
+# ============================================================================
+# OIDA Modbus TCP Function Code Scan Detection - Suricata Rules
+# ============================================================================
+# Basees sur l'analyse comportementale de : oida modbus <IP> --scan-fc
+# Capture de reference : oida_modbus_scan_fc.pcap
+#
+# Plage SID : 9999960 - 9999979 (sans conflit avec S7comm et OPC-UA)
+# Correlation via xbits (track ip_pair, expire 5s)
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# REGLE 1 : Report Server ID (FC 17 / 0x11)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - Report Server ID enumeration (FC 17 / 0x11)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 02|"; offset:2; depth:4; \
+    content:"|11|"; offset:7; depth:1; \
+    xbits:set,modbus_fc11_serverid,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:3; \
+    sid:9999960; rev:1; \
+)
+
+# ----------------------------------------------------------------------------
+# REGLE 2 : Sonde Diagnostics tronquee (FC 08 / 0x08 sans sous-fonction)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - Truncated Diagnostics probe (FC 08, 2-byte MBAP length)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 02|"; offset:2; depth:4; \
+    content:"|08|"; offset:7; depth:1; \
+    xbits:set,modbus_fc08_probe,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:3; \
+    sid:9999961; rev:1; \
+)
+
+# ----------------------------------------------------------------------------
+# REGLE 3 : Sonde Read File Record tronquee (FC 20 / 0x14)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - Truncated Read File Record probe (FC 20 / 0x14)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 02|"; offset:2; depth:4; \
+    content:"|14|"; offset:7; depth:1; \
+    xbits:set,modbus_fc14_probe,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:3; \
+    sid:9999962; rev:1; \
+)
+
+# ----------------------------------------------------------------------------
+# REGLE 4 : Sonde Write File Record tronquee (FC 21 / 0x15)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - Truncated Write File Record probe (FC 21 / 0x15)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 02|"; offset:2; depth:4; \
+    content:"|15|"; offset:7; depth:1; \
+    xbits:set,modbus_fc15_probe,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:2; \
+    sid:9999963; rev:1; \
+)
+
+# ----------------------------------------------------------------------------
+# REGLE 5 : Sonde Mask Write Register neutre (FC 22 / 0x16, AND=0xFFFF, OR=0x0000)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - No-op Mask Write Register probe (FC 22 / 0x16, addr 0x0000)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 08|"; offset:2; depth:4; \
+    content:"|16 00 00 ff ff 00 00|"; offset:7; depth:7; \
+    xbits:set,modbus_fc16_maskwrite_noop,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:2; \
+    sid:9999964; rev:1; \
+)
+
+# ----------------------------------------------------------------------------
+# REGLE 6 : Lecture d'identification equipement MEI 43/14 (FC 43 / 0x2B)
+# ----------------------------------------------------------------------------
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA - MEI Read Device Identification Basic (FC 43/14)"; \
+    flow:to_server,established; \
+    content:"|00 00 00 05|"; offset:2; depth:4; \
+    content:"|2b 0e 01 00|"; offset:7; depth:4; \
+    xbits:set,modbus_fc2b_mei_devid,track ip_pair,expire 5; \
+    classtype:attempted-recon; \
+    priority:3; \
+    sid:9999965; rev:1; \
+)
+
+# ════════════════════════════════════════════════════════════════════════════
+# REGLE DE CORRELATION (6/6 indicateurs OIDA --scan-fc dans une fenetre de 5s)
+# ════════════════════════════════════════════════════════════════════════════
+alert tcp any 502 -> any any (\
+    msg:"MODBUS CRITICAL - OIDA Function Code Scan Fingerprint (FC17+FC08+FC20+FC21+FC22_noop+MEI43 in 5s)"; \
+    flow:to_client,established; \
+    content:"|00 00|"; offset:2; depth:2; \
+    xbits:isset,modbus_fc11_serverid,track ip_pair; \
+    xbits:isset,modbus_fc08_probe,track ip_pair; \
+    xbits:isset,modbus_fc14_probe,track ip_pair; \
+    xbits:isset,modbus_fc15_probe,track ip_pair; \
+    xbits:isset,modbus_fc16_maskwrite_noop,track ip_pair; \
+    xbits:isset,modbus_fc2b_mei_devid,track ip_pair; \
+    threshold:type limit, track by_both, seconds 5, count 1; \
+    classtype:attempted-recon; \
+    priority:1; \
+    sid:9999970; rev:1; \
+)
