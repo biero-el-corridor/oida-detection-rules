@@ -3,11 +3,17 @@
 Command: `oida coap <IP> -M --confirm` (OIDA 1.0.6, `UDP/5683`).
 Capture: `oida_coap_methods.pcapng` (372 packets, loopback, OIDA CoAP Docker mock).
 
-## Observed sequence
+## Network behaviour (`oida coap <IP> -M --confirm`)
 
-1. Empty CoAP ping (`CON 0.00`).
-2. `GET /.well-known/core` (RFC 6690 resource list), LwM2M `/3/0/0..3`, `/0/0/2`, and unauthenticated `PUT` checks.
-3. Method sweep per discovered resource in order: `GET (0x01)`, **`FETCH (0x05)`**, `PUT (0x03)`, `POST (0x02)`, **`DELETE (0x04)`**, **`PATCH (0x06)`**, **`iPATCH (0x07)`**.
+All traffic is plaintext CoAP (`CON`/`ACK` pairs over `UDP/5683`, single client ephemeral port, incrementing Message ID and 1-byte Token). Observed sequence in `oida_coap_methods.pcapng` (372 packets):
+
+| Frames | Phase | Client requests | Server replies |
+| --- | --- | --- | --- |
+| `1–2` | Connectivity ping | Empty `CON 0.00` (4 bytes) | `RST 0.00` |
+| `3–4` | Resource discovery | `GET /.well-known/core` (RFC 6690) | `2.05 Content` (25 links) |
+| `5–14` | LwM2M fingerprint | `GET /3/0/0..3`, `GET /0/0/2` | `2.05 Content` (`NoSec`) |
+| `15–20` | Unauth write check | `PUT` on up to 3 candidate resources | `2.04 Changed` |
+| `21–372` | Method sweep (×24 resources) | `GET (0x01)`, **`FETCH (0x05)`**, `PUT (0x03)`, `POST (0x02)`, **`DELETE (0x04)`**, **`PATCH (0x06)`**, **`iPATCH (0x07)`** | `2.05 Content` / `2.02 Deleted` / `4.05 Method Not Allowed` |
 
 ## Rules (`oida_coap_methods.rules`)
 
