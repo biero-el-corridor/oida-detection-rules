@@ -1,0 +1,82 @@
+# ============================================================================
+# OIDA IEC 60870-5-104 Fingerprinting Detection - Suricata Rules
+# ============================================================================
+# Behavioural detection of OIDA (oida-ics) assessing an IEC-104 endpoint:
+#   oida iec104 <IP> --interrogate
+#
+# IEC-104 runs over TCP/2404. Every OIDA run first establishes the data link
+# with a STARTDT activation U-frame, then (with --interrogate) issues a
+# General Interrogation (C_IC_NA_1, TypeID 100) to make the RTU dump the state
+# of every monitored point. The pair of operations is the fingerprint.
+#
+# Wire format (IEC 60870-5-104):
+#   APCI  : 0x68 | length | 4 control octets
+#   U-fmt : control octet 1 low bits select TESTFR/STOPDT/STARTDT act/con
+#   I-fmt : carries an ASDU (TypeID, VSQ, COT, Common Address, IOA, ...)
+#
+# Correlation via xbits (cross-flow, track ip_pair). OIDA may use more than one
+# TCP session per run, so flags are tracked by IP pair, not by flow.
+#
+# SID range: 9999960-9999979 (atomic), 9999980 (correlation).
+#   (S7comm uses 9999901-9999920, OPC UA uses 9999930-9999950.)
+#
+# Reference capture: oida_iec104_interrogate.pcap
+# Status: WORK IN PROGRESS - see README.md. STARTDT + General Interrogation
+# atomic rules are in place; the correlation rule and additional operations
+# (TESTFR keep-alive, station scan -S, C_CI counter interrogation) are TODO.
+# ============================================================================
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# RULE 1 : STARTDT act - data-link activation (session start)
+# Priority : 3 (recon, single indicator)
+# ──────────────────────────────────────────────────────────────────────────────
+# Every OIDA iec104 run opens with STARTDT act. The full 6-byte U-frame is a
+# fixed, unambiguous constant: 0x68, len=4, control = 07 00 00 00.
+# ──────────────────────────────────────────────────────────────────────────────
+
+alert tcp any any -> any 2404 (\
+    msg:"IEC104 OIDA - STARTDT act (data-link activation)"; \
+    flow:to_server,established,no_stream; \
+    content:"|68 04 07 00 00 00|"; offset:0; depth:6; \
+    xbits:set,oida_iec104_startdt,track ip_pair,expire 30; \
+    classtype:attempted-recon; \
+    priority:3; \
+    sid:9999960; rev:1; \
+)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# RULE 2 : General Interrogation C_IC_NA_1 (TypeID 100) - station interrogation
+# Priority : 2 (recon that enumerates every monitored point)
+# ──────────────────────────────────────────────────────────────────────────────
+# I-frame ASDU: TypeID=0x64 (100), VSQ=0x01 (1 object), COT=0x06 0x00
+# (activation), Common Address (2 octets, varies), IOA=00 00 00 (always 0 for
+# GI), QOI=0x14 (20 = global/station interrogation).
+# The APCI send/recv sequence numbers vary, so anchor on the ASDU, not the APCI
+# control field. The 2-byte Common Address between COT and IOA is skipped with
+# distance:2.
+# ──────────────────────────────────────────────────────────────────────────────
+
+alert tcp any any -> any 2404 (\
+    msg:"IEC104 OIDA - General Interrogation C_IC_NA_1 (station interrogation, QOI=20)"; \
+    flow:to_server,established; \
+    content:"|68|"; offset:0; depth:1; \
+    content:"|64 01 06 00|"; distance:0; \
+    content:"|00 00 00 14|"; distance:2; within:4; \
+    xbits:set,oida_iec104_general_interrogation,track ip_pair,expire 30; \
+    classtype:attempted-recon; \
+    priority:2; \
+    sid:9999961; rev:1; \
+)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CORRELATION RULE (xbits cross-flow) - TODO
+# ══════════════════════════════════════════════════════════════════════════════
+# Planned SID 9999980: fire priority-1 when the same IP pair has set BOTH
+# oida_iec104_startdt AND oida_iec104_general_interrogation inside the expiry
+# window. Modelled on the S7comm (9999920) and OPC-UA (9999950) correlation
+# rules. Deferred until the reference capture covers the full exchange and more
+# atomic indicators (TESTFR, station scan) are added.
+# ══════════════════════════════════════════════════════════════════════════════
