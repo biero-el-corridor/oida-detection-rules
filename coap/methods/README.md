@@ -44,6 +44,10 @@ make test-coap
 # CoAP SIDs: 9999980 9999981 9999982 9999983 9999984 9999989
 ```
 
+Cross-tool validation (outside OIDA):
+- **`coap-client-notls` (`libcoap3-bin`, C)**: method sweep (`GET /.well-known/core` + `FETCH`/`DELETE`/`PATCH`/`iPATCH`) triggers all 6 SIDs (`9999980`–`9999984`, `9999989`) even across distinct ephemeral UDP source ports (`track ip_pair`); normal `GET` + `PUT` triggers 0 alerts.
+- **`aiocoap-client` (`aiocoap`)**: validated on the same positive sweep and negative (`GET` + `PUT`) scenarios.
+
 ## False positives and limits
 
 - Routine `GET`, `PUT`, `POST` and `Observe` traffic is ignored.
