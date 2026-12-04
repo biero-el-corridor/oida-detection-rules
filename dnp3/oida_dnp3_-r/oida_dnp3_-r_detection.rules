@@ -1,0 +1,2 @@
+alert dnp3 any any -> any any (msg:"DNP3 Disable Unsolicited request (FC 21)"; flow:to_server,established; dnp3_func:21; classtype:attempted-recon; priority:3; sid:9999980; rev:1;)
+alert dnp3 any any -> any any (msg:"DNP3 RECON outstation address sweep (>=10 Disable Unsolicited in 20s, OIDA dnp3 -r)"; flow:to_server,established; dnp3_func:21; threshold:type both, track by_src, count 10, seconds 20; classtype:attempted-recon; priority:1; sid:9999981; rev:1;)

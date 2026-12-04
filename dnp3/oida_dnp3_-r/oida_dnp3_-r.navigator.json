@@ -1,0 +1,48 @@
+{
+  "name": "DNP3 - balayage d'adresses (OIDA -r)",
+  "versions": {
+    "attack": "14",
+    "navigator": "4.9.1",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "reco qu'on a detectée : oida balaie les adresses d'outstations dnp3 (avec oida dnp3 -r) pour trouver les equipements. repere par suricata 1000040",
+  "filters": {
+    "platforms": ["None"]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "score": 100,
+      "color": "#e60d0d",
+      "comment": "oida ouvre une connexion par adresse et envoie un DISABLE_UNSOLICITED a chacune, de 1 a 99. une seule source qui enumere tous les equipements = reco. detecté par suricata SID 1000040",
+      "enabled": true,
+      "metadata": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": ["#ffffff", "#e60d0d"],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    {
+      "label": "Detecte (regle Suricata 1000040)",
+      "color": "#e60d0d"
+    }
+  ],
+  "metadata": [],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubtechniquesWithParent": false
+}
