@@ -1,13 +1,16 @@
 Analyse Zeek de la capture scan-fc.pcap
 
-Codes de fonction distincts envoyes par la source 127.0.0.1 : 10
+Codes de fonction distincts journalises par Zeek depuis la source 127.0.0.1 : 10
 READ_HOLDING_REGISTERS, REPORT_SLAVE_ID, READ_COILS, READ_DISCRETE_INPUTS,
 READ_INPUT_REGISTERS, READ_EXCEPTION_STATUS, DIAGNOSTICS,
 GET_COMM_EVENT_COUNTER, GET_COMM_EVENT_LOG, READ_FILE_RECORD
 
+Note : la capture contient en realite 13 codes distincts. Le parseur de base de
+Zeek ne journalise pas les codes 21, 22 et 43 (voir la limite dans le README).
+
 Balayage reparti sur 2 connexions TCP (ports 49336 puis 49346), en 57 ms.
-Comptage par source : les 10 codes sont rattaches malgre la coupure en 2 connexions.
+Comptage par source : les codes sont rattaches malgre la coupure en 2 connexions.
 
 Alerte generee par modbus_scan.zeek (notice.log) :
 ModbusScan::Function_Scan - Scan Modbus depuis 127.0.0.1 : 6 codes distincts en 1.0 min
-Declenchee au 6e code distinct (seuil fixe a 6).
+Declenchee au 6e code distinct, seuil fixe a 6.
