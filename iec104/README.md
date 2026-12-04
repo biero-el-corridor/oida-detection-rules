@@ -11,7 +11,7 @@ S7comm and OPC-UA rule sets in this repo.
 
 | OIDA command | Operation | Rules | Status |
 | --- | --- | --- | --- |
-| `oida iec104 <IP> --interrogate` | General Interrogation (C_IC_NA_1) | [`general-interrogation/`](general-interrogation/) | WIP — atomic rules done, correlation TODO |
+| `oida iec104 <IP> --interrogate` | General Interrogation (C_IC_NA_1) | [`general-interrogation/`](general-interrogation/) | atomic + correlation rules done, validated |
 | `oida iec104 <IP>` | basic discovery (TESTFR) | — | planned |
 | `oida iec104 <IP> -S` | station scan | — | planned |
 

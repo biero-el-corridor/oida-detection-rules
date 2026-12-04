@@ -10,9 +10,10 @@ Reference: OIDA 1.0.6, IEC-104 engine, TCP/2404.
 Test capture: `oida_iec104_interrogate.pcap` (synthesized — see
 [Status](#status)).
 
-> **Status: work in progress.** The STARTDT and General Interrogation atomic
-> rules are written and byte-verified against the capture. The correlation rule
-> and additional operations are still TODO (see [below](#todo)).
+> **Status:** the STARTDT and General Interrogation atomic rules and the
+> correlation rule are written and validated against the capture with Suricata
+> 8.0.3. A live capture and additional operations are still TODO (see
+> [below](#todo)).
 
 ## What `--interrogate` does
 
@@ -28,7 +29,8 @@ sequence is:
 | --- | --- | --- | --- |
 | 1 | client → server | STARTDT act (U-frame) | `68 04 07 00 00 00` |
 | 2 | server → client | STARTDT con | `68 04 0B 00 00 00` |
-| 3 | client → server | General Interrogation (I-frame, C_IC_NA_1) | `68 0E .. .. .. .. 64 01 06 00 <CA> 00 00 00 14` |
+| 3 | client → server | General Interrogation (I-frame, C_IC_NA_1, COT=act) | `68 0E .. .. .. .. 64 01 06 00 <CA> 00 00 00 14` |
+| 4 | server → client | GI activation-confirmation (C_IC_NA_1, COT=7) | `68 0E .. .. .. .. 64 01 07 00 <CA> 00 00 00 14` |
 
 The General Interrogation ASDU is fixed where it matters:
 
@@ -47,7 +49,7 @@ The General Interrogation ASDU is fixed where it matters:
 | --- | --- | --- |
 | 9999960 | 3 | STARTDT act — data-link activation |
 | 9999961 | 2 | General Interrogation (C_IC_NA_1, QOI=20) |
-| 9999980 | 1 | *(TODO)* correlation: both of the above from one IP pair |
+| 9999980 | 1 | correlation: both of the above from one IP pair within 30 s |
 
 Both atomic rules set an `xbits` flag tracked by `ip_pair` (OIDA may use more
 than one TCP session per run), matching the design used by the S7comm and
@@ -62,7 +64,7 @@ suricata -r oida_iec104_interrogate.pcap \
 grep -o '\[1:[0-9]*' /tmp/oida-iec104/fast.log | sort -u
 ```
 
-Expected: SIDs `9999960` and `9999961` alert.
+Expected: SIDs `9999960`, `9999961`, and `9999980` each alert once.
 
 ### Regenerating the capture
 
@@ -82,7 +84,7 @@ mock is the first follow-up.
 
 ## TODO
 
-- [ ] Correlation rule (SID 9999980): priority-1 alert when `oida_iec104_startdt`
+- [x] Correlation rule (SID 9999980): priority-1 alert when `oida_iec104_startdt`
       **and** `oida_iec104_general_interrogation` fire for the same IP pair.
 - [ ] Replace the synthesized capture with a live `tcpdump` capture.
 - [ ] Add atomic rules for TESTFR keep-alive, station scan (`-S`), and counter

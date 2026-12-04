@@ -28,6 +28,9 @@ STARTDT_CON = bytes.fromhex("68040b000000")  # U-frame: STARTDT confirmation
 # APCI (I-frame, N(S)=0 N(R)=0) + ASDU: C_IC_NA_1 (0x64), VSQ=1, COT=act (06 00),
 # Common Address=1 (01 00), IOA=0 (00 00 00), QOI=20 (0x14 = global interrogation).
 GEN_INTERROGATION = bytes.fromhex("680e0000000064010600010000000014")
+# RTU reply: C_IC_NA_1 activation-confirmation, COT=7 (07 00). APCI N(S)=0,
+# N(R)=1 (acks the client I-frame) -> control octets 00 00 02 00.
+GEN_INTERROGATION_CON = bytes.fromhex("680e0000020064010700010000000014")
 
 
 def ipv4(src: str, dst: str, payload: bytes, proto: int = 6) -> bytes:
@@ -86,6 +89,10 @@ def main() -> None:
     # General Interrogation (client -> server).
     packets.append(frame(cseq, sseq, PSH | ACK, GEN_INTERROGATION, True))
     cseq += len(GEN_INTERROGATION)
+
+    # General Interrogation activation-confirmation (server -> client).
+    packets.append(frame(sseq, cseq, PSH | ACK, GEN_INTERROGATION_CON, False))
+    sseq += len(GEN_INTERROGATION_CON)
 
     # Teardown.
     packets.append(frame(cseq, sseq, FIN | ACK, b"", True))
