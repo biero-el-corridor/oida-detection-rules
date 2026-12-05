@@ -1,0 +1,27 @@
+# Suricata 8.0.3 - rejeu de test-write.pcap (318 paquets, 3 connexions)
+# Parseur Modbus active en ligne de commande (independant de la config hote) :
+#   suricata -r test-write.pcap -S oida_modbus_test-write_detection.rules \
+#            --set app-layer.protocols.modbus.enabled=yes -l out --runmode single -k none
+#
+# SID declenches (SID x count) :
+     22 #   9999990
+     11 #   9999991
+      1 #   9999992
+     33 #   9999994
+     18 #   9999995
+#   9999993 : setter silencieux (flowbits:noalert) - 0 alerte
+#
+# --- TEST DE NON-REGRESSION (soundness) ---
+# Verifie que la detection de FC ne se fait PAS par coincidence :
+#   coil_only.pcap  (ecritures FC05 uniquement) -> 9999991 x11, 9999994 x11
+#       => 9999990 (FC06) NE se declenche PAS ; 9999992 (correlation) NE se declenche PAS.
+#   reg_only.pcap   (ecritures FC06 uniquement) -> 9999990 x11, 9999994 x11
+#       => 9999991 (FC05) NE se declenche PAS ; 9999992 (correlation) NE se declenche PAS.
+#   => la correlation 9999992 n'alerte QUE si registres ET coils sont reellement ecrits.
+#
+# Echantillon d'alertes (pcap complet) :
+12/05/2026-10:16:49.399733  [**] [1:9999990:2] MODBUS OIDA write to PLC - Write Single Register (FC06) [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 2] {TCP} 10.0.0.10:40000 -> 10.0.0.5:502
+12/05/2026-10:16:49.516082  [**] [1:9999991:2] MODBUS OIDA write to PLC - Write Single Coil (FC05) [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 2] {TCP} 10.0.0.10:40001 -> 10.0.0.5:502
+12/05/2026-10:16:49.517112  [**] [1:9999992:2] MODBUS CRITICAL - OIDA write-access enumeration (register + coil writes in 30s) [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 1] {TCP} 10.0.0.10:40001 -> 10.0.0.5:502
+12/05/2026-10:16:49.399733  [**] [1:9999994:2] MODBUS OIDA write-access probing - write after read in same session (test-write pattern) [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 2] {TCP} 10.0.0.10:40000 -> 10.0.0.5:502
+12/05/2026-10:16:49.519366  [**] [1:9999995:2] MODBUS OIDA write-access testing - burst of write operations to PLC [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 2] {TCP} 10.0.0.10:40001 -> 10.0.0.5:502

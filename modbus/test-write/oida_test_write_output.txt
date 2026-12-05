@@ -1,0 +1,74 @@
+### oida modbus <IP> --test-write  (holding: FC3 read + FC6 write-back) ###
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+MODBUS   127.0.0.1:502   [*] Connecting to 127.0.0.1:502 
+MODBUS   127.0.0.1:502   [+] Connected via TCP
+MODBUS   127.0.0.1:502   [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+MODBUS   127.0.0.1:502   [*]     Unit ID: 1
+MODBUS   127.0.0.1:502   [*]     Server ID: OIDA Mock Devices-OIDA-MOCK-001-2.0.0 (Running)
+MODBUS   127.0.0.1:502   [*] [Test Write Access] Mode: safe (write same value)
+MODBUS   127.0.0.1:502   [*]   Register type: holding_registers
+MODBUS   127.0.0.1:502   [*]   Address range: 0-10 (11 addresses)
+MODBUS   127.0.0.1:502   [*] [Results] Writable: 11, Read-only: 0, Errors: 0
+MODBUS   127.0.0.1:502   [*] [Writable Registers]
+MODBUS   127.0.0.1:502   [*]   0: value=1
+MODBUS   127.0.0.1:502   [*]   1: value=1
+MODBUS   127.0.0.1:502   [*]   2: value=0
+MODBUS   127.0.0.1:502   [*]   3: value=1234
+MODBUS   127.0.0.1:502   [*]   4: value=0
+MODBUS   127.0.0.1:502   [*]   5: value=0
+MODBUS   127.0.0.1:502   [*]   6: value=0
+MODBUS   127.0.0.1:502   [*]   7: value=0
+MODBUS   127.0.0.1:502   [*]   8: value=0
+MODBUS   127.0.0.1:502   [*]   9: value=0
+MODBUS   127.0.0.1:502   [*]   10: value=16844
+MODBUS   127.0.0.1:502   [!] Writable access - Found 11 writable holding_registers
+
+### oida modbus <IP> --test-write -R coil  (coils: FC1 read + FC5 write-back) ###
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+MODBUS   127.0.0.1:502   [*] Connecting to 127.0.0.1:502 
+MODBUS   127.0.0.1:502   [+] Connected via TCP
+MODBUS   127.0.0.1:502   [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+MODBUS   127.0.0.1:502   [*]     Unit ID: 1
+MODBUS   127.0.0.1:502   [*]     Server ID: OIDA Mock Devices-OIDA-MOCK-001-2.0.0 (Running)
+MODBUS   127.0.0.1:502   [*] [Test Write Access] Mode: safe (write same value)
+MODBUS   127.0.0.1:502   [*]   Register type: coils
+MODBUS   127.0.0.1:502   [*]   Address range: 0-10 (11 addresses)
+MODBUS   127.0.0.1:502   [*] [Results] Writable: 11, Read-only: 0, Errors: 0
+MODBUS   127.0.0.1:502   [*] [Writable Registers]
+MODBUS   127.0.0.1:502   [*]   0: value=False
+MODBUS   127.0.0.1:502   [*]   1: value=False
+MODBUS   127.0.0.1:502   [*]   2: value=False
+MODBUS   127.0.0.1:502   [*]   3: value=False
+MODBUS   127.0.0.1:502   [*]   4: value=False
+MODBUS   127.0.0.1:502   [*]   5: value=False
+MODBUS   127.0.0.1:502   [*]   6: value=False
+MODBUS   127.0.0.1:502   [*]   7: value=False
+MODBUS   127.0.0.1:502   [*]   8: value=False
+MODBUS   127.0.0.1:502   [*]   9: value=False
+MODBUS   127.0.0.1:502   [*]   10: value=False
+MODBUS   127.0.0.1:502   [!] Writable access - Found 11 writable coils
+
+### oida modbus <IP> --test-write --max-registers 30  (wider holding range) ###
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+MODBUS   127.0.0.1:502   [*] Connecting to 127.0.0.1:502 
+MODBUS   127.0.0.1:502   [+] Connected via TCP
+MODBUS   127.0.0.1:502   [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+MODBUS   127.0.0.1:502   [*]     Unit ID: 1
+MODBUS   127.0.0.1:502   [*]     Server ID: OIDA Mock Devices-OIDA-MOCK-001-2.0.0 (Running)
+MODBUS   127.0.0.1:502   [*] [Test Write Access] Mode: safe (write same value)
+MODBUS   127.0.0.1:502   [*]   Register type: holding_registers
+MODBUS   127.0.0.1:502   [*]   Address range: 0-10 (11 addresses)
+MODBUS   127.0.0.1:502   [*] [Results] Writable: 11, Read-only: 0, Errors: 0
+MODBUS   127.0.0.1:502   [*] [Writable Registers]
+MODBUS   127.0.0.1:502   [*]   0: value=1
+MODBUS   127.0.0.1:502   [*]   1: value=1
+MODBUS   127.0.0.1:502   [*]   2: value=0
+MODBUS   127.0.0.1:502   [*]   3: value=1234
+MODBUS   127.0.0.1:502   [*]   4: value=0
+MODBUS   127.0.0.1:502   [*]   5: value=0
+MODBUS   127.0.0.1:502   [*]   6: value=0
+MODBUS   127.0.0.1:502   [*]   7: value=0
+MODBUS   127.0.0.1:502   [*]   8: value=0
+MODBUS   127.0.0.1:502   [*]   9: value=0
+MODBUS   127.0.0.1:502   [*]   10: value=16844
+MODBUS   127.0.0.1:502   [!] Writable access - Found 11 writable holding_registers
