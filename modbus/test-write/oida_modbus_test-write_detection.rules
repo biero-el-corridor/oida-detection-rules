@@ -1,0 +1,101 @@
+# ============================================================================
+# OIDA Modbus/TCP Write-Access Testing Detection - Suricata Rules
+# ============================================================================
+# Commande ciblee : `oida modbus <IP> --test-write` (+ -R coil).
+# Capture de reference : test-write.pcap.
+#
+# Comportement d'OIDA (analyse du code, scanner_mixins/write_ops.py, mode safe) :
+#   pour chaque adresse d'une plage contigue : LIRE la valeur (FC03/FC01, en lot)
+#   puis REECRIRE la meme valeur (FC06 Write Single Register / FC05 Write Single
+#   Coil). Sondage d'acces en ecriture : toute ecriture sur un automate = critique.
+#
+# IMPORTANT (correction suite a review) : on N'utilise PAS de `content` brut pour
+# reconnaitre le function code. Sur un flux TCP reassemble multi-PDU, un `content`
+# ancre sur "00 00" matche n'importe quel champ nul et lit un mauvais octet comme
+# FC (detection par coincidence). On utilise le PARSEUR MODBUS natif de Suricata
+# (mot-cle `modbus:`), qui decode proprement chaque PDU -> detection fiable.
+#
+# ACTIVATION (rend le test independant de la config de l'hote) : rejouer avec
+#   suricata -r <pcap> -S <rules> --set app-layer.protocols.modbus.enabled=yes \
+#            -l out --runmode single -k none
+# (le parseur Modbus est une fonctionnalite STANDARD de Suricata ; on l'active en
+#  ligne de commande, donc le resultat ne depend pas du suricata.yaml du correcteur.)
+#
+# Plage SID : 9999990-9999995 (bloc distinct des autres PR).
+# ============================================================================
+
+
+# ── REGLE 1 : FC06 Write Single Register -> ecriture sur l'automate ──────────────
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA write to PLC - Write Single Register (FC06)"; \
+    flow:to_server,established; \
+    modbus:function 6; \
+    xbits:set,mb_oida_wr_reg,track ip_pair,expire 30; \
+    classtype:attempted-admin; \
+    priority:2; \
+    sid:9999990; rev:2; \
+)
+
+# ── REGLE 2 : FC05 Write Single Coil -> ecriture sur l'automate ──────────────────
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA write to PLC - Write Single Coil (FC05)"; \
+    flow:to_server,established; \
+    modbus:function 5; \
+    xbits:set,mb_oida_wr_coil,track ip_pair,expire 30; \
+    classtype:attempted-admin; \
+    priority:2; \
+    sid:9999991; rev:2; \
+)
+
+# ── REGLE 3 (CORRELATION) : ecritures sur registres ET coils, meme paire IP ──────
+# Un controle legitime ecrit rarement coils + registres en rafale ; OIDA
+# --test-write balaye les deux types. Ordre-independant : evaluee sur toute
+# ecriture une fois les deux xbits poses.
+alert tcp any any -> any 502 (\
+    msg:"MODBUS CRITICAL - OIDA write-access enumeration (register + coil writes in 30s)"; \
+    flow:to_server,established; \
+    modbus:access write; \
+    xbits:isset,mb_oida_wr_reg,track ip_pair; \
+    xbits:isset,mb_oida_wr_coil,track ip_pair; \
+    threshold:type limit, track by_both, seconds 30, count 1; \
+    classtype:attempted-admin; \
+    priority:1; \
+    sid:9999992; rev:2; \
+)
+
+# ── REGLE 4 (SETTER SILENCIEUX) : lecture Modbus dans la session ─────────────────
+# Pose un flowbit (meme flux) sans alerter : contexte pour la regle 5.
+alert tcp any any -> any 502 (\
+    msg:"MODBUS read access (context)"; \
+    flow:to_server,established; \
+    modbus:access read; \
+    flowbits:set,mb_oida_read_sweep; \
+    flowbits:noalert; \
+    sid:9999993; rev:2; \
+)
+
+# ── REGLE 5 : pattern read-then-write-back (signature de --test-write) ───────────
+# Une ecriture dans une session qui a d'abord LU = sondage d'acces en ecriture
+# (OIDA reecrit la valeur qu'il vient de lire).
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA write-access probing - write after read in same session (test-write pattern)"; \
+    flow:to_server,established; \
+    modbus:access write; \
+    flowbits:isset,mb_oida_read_sweep; \
+    classtype:attempted-admin; \
+    priority:2; \
+    sid:9999994; rev:2; \
+)
+
+# ── REGLE 6 : rafale d'ecritures depuis une seule source (enumeration) ───────────
+# OIDA ecrit sur une plage contigue d'adresses. detection_filter : >= 15
+# ecritures en 5 s depuis la meme IP (un controle legitime ecrit ponctuellement).
+alert tcp any any -> any 502 (\
+    msg:"MODBUS OIDA write-access testing - burst of write operations to PLC"; \
+    flow:to_server,established; \
+    modbus:access write; \
+    detection_filter:track by_src, count 15, seconds 5; \
+    classtype:attempted-admin; \
+    priority:2; \
+    sid:9999995; rev:2; \
+)
