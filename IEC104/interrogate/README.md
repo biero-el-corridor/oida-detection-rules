@@ -17,8 +17,7 @@ interroge l'adresse commune (CA) **0**, une adresse que la norme réserve.
 | **SID** | `9999990`–`9999991` |
 | **ATT&CK for ICS** | [T0846](https://attack.mitre.org/techniques/T0846/), [T0888](https://attack.mitre.org/techniques/T0888/), [T0861](https://attack.mitre.org/techniques/T0861/), [T0802](https://attack.mitre.org/techniques/T0802/), [T0801](https://attack.mitre.org/techniques/T0801/) (voir § 6) |
 
-**Pourquoi cette attaque ?** Le dépôt couvre S7 et OPC UA, et IEC 104 y est
-noté « planned ». L'interrogation générale est la première chose qu'un
+**Pourquoi cette attaque ?** L'interrogation générale est la première chose qu'un
 attaquant fait face à un serveur IEC 104 : en une seule commande, sans aucune
 authentification, il obtient la liste et la valeur de **tous** les points
 (disjoncteurs, mesures, compteurs).
