@@ -1,0 +1,1 @@
+12/04/2026-17:00:52.767761  [**] [1:9999991:1] IEC104 OIDA - General Interrogation to unknown Common Address [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56442 -> 127.0.0.1:2404
