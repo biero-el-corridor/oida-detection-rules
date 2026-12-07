@@ -1,0 +1,163 @@
+{
+    "name": "OIDA IEC 104 -I (interrogation generale) - couverture de detection",
+    "versions": {
+        "attack": "20",
+        "navigator": "5.3.2",
+        "layer": "4.5"
+    },
+    "domain": "ics-attack",
+    "description": "Techniques MITRE ATT&CK for ICS (v20) mises en oeuvre par 'oida iec104 <ip> -I [-c CA]' (OIDA 1.0.6, emulateur iec104-lib60870) et couverture par IEC104/interrogate/oida_iec104_interrogate.rules (SID 9999990-9999991). Score : 100 = detection validee sur capture, 50 = partielle.",
+    "filters": {
+        "platforms": [
+            "Field Controller/RTU/PLC/IED",
+            "Control Server",
+            "Input/Output Server"
+        ]
+    },
+    "sorting": 3,
+    "layout": {
+        "layout": "side",
+        "aggregateFunction": "average",
+        "showID": true,
+        "showName": true,
+        "showAggregateScores": false,
+        "countUnscored": false,
+        "expandedSubtechniques": "annotated"
+    },
+    "hideDisabled": false,
+    "techniques": [
+        {
+            "techniqueID": "T0846",
+            "tactic": "discovery",
+            "score": 100,
+            "color": "",
+            "comment": "Remote System Discovery - sans -c, OIDA ne connait pas la station : il envoie l'interrogation generale a la CA 0 (adresse reservee par la norme) et lit la vraie CA (1) dans la reponse ('Connected via TCP (station CA=1)'). Avec -c devine (ex. 7), il vise une station qui n'existe pas. SID 9999990 (CA 0), 9999991 (CA inconnue du site).",
+            "enabled": true,
+            "metadata": [
+                {
+                    "name": "Commande",
+                    "value": "oida iec104 <ip> -I [-c CA]"
+                },
+                {
+                    "name": "Regles",
+                    "value": "9999990, 9999991"
+                }
+            ],
+            "showSubtechniques": false
+        },
+        {
+            "techniqueID": "T0888",
+            "tactic": "discovery",
+            "score": 100,
+            "color": "",
+            "comment": "Remote System Information Discovery - OIDA deduit de la reponse la configuration de la station : CA, 8 Type ID supportes (M_SP, M_DP, M_ST, M_BO, M_ME_NA/NB/NC, M_IT), absence de chiffrement et acces anonyme ('Anonymous access allowed', 'No encryption'). Meme requete, memes regles : SID 9999990 (CA 0), 9999991 (CA inconnue du site).",
+            "enabled": true,
+            "metadata": [
+                {
+                    "name": "Commande",
+                    "value": "oida iec104 <ip> -I [-c CA]"
+                },
+                {
+                    "name": "Regles",
+                    "value": "9999990, 9999991"
+                }
+            ],
+            "showSubtechniques": false
+        },
+        {
+            "techniqueID": "T0861",
+            "tactic": "collection",
+            "score": 100,
+            "color": "",
+            "comment": "Point & Tag Identification - une seule interrogation generale (C_IC_NA_1, Type ID 100, QOI 20) renvoie la liste complete des points : 120 IOA (100-119, 200-209, ... 800-809) sans authentification. SID 9999990 (CA 0), 9999991 (CA inconnue du site).",
+            "enabled": true,
+            "metadata": [
+                {
+                    "name": "Commande",
+                    "value": "oida iec104 <ip> -I [-c CA]"
+                },
+                {
+                    "name": "Regles",
+                    "value": "9999990, 9999991"
+                }
+            ],
+            "showSubtechniques": false
+        },
+        {
+            "techniqueID": "T0802",
+            "tactic": "collection",
+            "score": 100,
+            "color": "",
+            "comment": "Automated Collection - OIDA enchaine automatiquement STARTDT, interrogation, collecte et tri des 120 points dans un tableau, puis se deconnecte en ~6 s (sans STOPDT). SID 9999990 (CA 0), 9999991 (CA inconnue du site).",
+            "enabled": true,
+            "metadata": [
+                {
+                    "name": "Commande",
+                    "value": "oida iec104 <ip> -I [-c CA]"
+                },
+                {
+                    "name": "Regles",
+                    "value": "9999990, 9999991"
+                }
+            ],
+            "showSubtechniques": false
+        },
+        {
+            "techniqueID": "T0801",
+            "tactic": "collection",
+            "score": 50,
+            "color": "",
+            "comment": "Monitor Process State - la reponse donne la valeur courante de chaque point (etats, mesures, compteurs). PARTIEL : un SCADA legitime fait la meme requete ; 'oida iec104 -I -c 1' (bonne CA) est identique octet pour octet a la capture iec104_benign.pcap et n'est pas detecte. Il faudrait une regle sur l'IP source (!$SCADA_MASTERS).",
+            "enabled": true,
+            "metadata": [
+                {
+                    "name": "Commande",
+                    "value": "oida iec104 <ip> -I [-c CA]"
+                },
+                {
+                    "name": "Regles",
+                    "value": "9999990, 9999991"
+                }
+            ],
+            "showSubtechniques": false
+        }
+    ],
+    "gradient": {
+        "colors": [
+            "#ff6666",
+            "#ffe766",
+            "#8ec843"
+        ],
+        "minValue": 0,
+        "maxValue": 100
+    },
+    "legendItems": [
+        {
+            "label": "Detection validee (regle + capture)",
+            "color": "#8ec843"
+        },
+        {
+            "label": "Couverture partielle",
+            "color": "#ffe766"
+        }
+    ],
+    "metadata": [
+        {
+            "name": "Outil",
+            "value": "OIDA oida-ics 1.0.6"
+        },
+        {
+            "name": "Detection",
+            "value": "Suricata 7.0.3 / 8.0.3"
+        },
+        {
+            "name": "Captures",
+            "value": "iec104_interrogate.pcap, iec104_benign.pcap, iec104_interrogate_unknown_ca.pcap"
+        }
+    ],
+    "showTacticRowBackground": true,
+    "tacticRowBackground": "#205b8f",
+    "selectTechniquesAcrossTactics": true,
+    "selectSubtechniquesWithParent": false,
+    "selectVisibleTechniques": false
+}

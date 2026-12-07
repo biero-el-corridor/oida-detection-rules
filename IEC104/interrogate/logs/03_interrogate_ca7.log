@@ -1,0 +1,138 @@
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+IEC 104  127.0.0.1:2404  [*] Connecting via TCP to 127.0.0.1:2404
+IEC 104  127.0.0.1:2404  [!] No encryption - IEC 104 has no transport encryption (cleartext)
+IEC 104  127.0.0.1:2404  [+] Connected via TCP (station CA=7)
+IEC 104  127.0.0.1:2404  [*]     State: ConnectionState.OPEN
+IEC 104  127.0.0.1:2404  [*]     Transport: TCP
+IEC 104  127.0.0.1:2404  [*]     Common Address: 7
+IEC 104  127.0.0.1:2404  [*] Performing general interrogation...
+IEC 104  127.0.0.1:2404  [*] Discovered 120 points, 8 type IDs
+IEC 104  127.0.0.1:2404  [!] Anonymous access allowed - 120 data points accessible without authentication
+IEC 104  127.0.0.1:2404  [*] Discovered host: 127.0.0.1 (IEC 104)
+IEC 104  127.0.0.1:2404  [*] Discovered service: 127.0.0.1:2404 (IEC 104)
+IEC 104  127.0.0.1:2404  [*] [IEC 104 Discovered Points]
+IEC 104  127.0.0.1:2404  [*] +-----+---------+-----------+--------------------------------------+------------+
+IEC 104  127.0.0.1:2404  [*] | IOA | Type ID | Type      | Description                          | Station CA |
+IEC 104  127.0.0.1:2404  [*] +-----+---------+-----------+--------------------------------------+------------+
+IEC 104  127.0.0.1:2404  [*] | 100 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 101 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 102 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 103 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 104 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 105 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 106 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 107 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 108 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 109 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 110 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 111 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 112 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 113 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 114 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 115 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 116 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 117 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 118 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 119 | 1       | M_SP_NA_1 | Single-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 200 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 201 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 202 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 203 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 204 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 205 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 206 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 207 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 208 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 209 | 3       | M_DP_NA_1 | Double-point information             | 1          |
+IEC 104  127.0.0.1:2404  [*] | 300 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 301 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 302 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 303 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 304 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 305 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 306 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 307 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 308 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 309 | 5       | M_ST_NA_1 | Step position information            | 1          |
+IEC 104  127.0.0.1:2404  [*] | 400 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 401 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 402 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 403 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 404 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 405 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 406 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 407 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 408 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 409 | 7       | M_BO_NA_1 | Bitstring of 32 bits                 | 1          |
+IEC 104  127.0.0.1:2404  [*] | 500 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 501 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 502 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 503 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 504 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 505 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 506 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 507 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 508 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 509 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 510 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 511 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 512 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 513 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 514 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 515 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 516 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 517 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 518 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 519 | 9       | M_ME_NA_1 | Measured value, normalized value     | 1          |
+IEC 104  127.0.0.1:2404  [*] | 600 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 601 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 602 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 603 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 604 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 605 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 606 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 607 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 608 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 609 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 610 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 611 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 612 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 613 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 614 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 615 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 616 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 617 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 618 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 619 | 11      | M_ME_NB_1 | Measured value, scaled value         | 1          |
+IEC 104  127.0.0.1:2404  [*] | 700 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 701 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 702 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 703 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 704 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 705 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 706 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 707 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 708 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 709 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 710 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 711 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 712 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 713 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 714 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 715 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 716 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 717 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 718 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 719 | 13      | M_ME_NC_1 | Measured value, short floating point | 1          |
+IEC 104  127.0.0.1:2404  [*] | 800 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 801 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 802 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 803 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 804 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 805 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 806 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 807 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 808 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] | 809 | 15      | M_IT_NA_1 | Integrated totals                    | 1          |
+IEC 104  127.0.0.1:2404  [*] +-----+---------+-----------+--------------------------------------+------------+
+IEC 104  127.0.0.1:2404  [*] IEC 104 scan complete: 120 points, 9 types (0 custom), file transfer: no

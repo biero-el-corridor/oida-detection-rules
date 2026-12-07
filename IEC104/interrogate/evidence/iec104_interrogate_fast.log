@@ -1,0 +1,1 @@
+12/04/2026-16:32:05.768313  [**] [1:9999990:1] IEC104 OIDA - General Interrogation to reserved Common Address 0 [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 127.0.0.1:51448 -> 127.0.0.1:2404
