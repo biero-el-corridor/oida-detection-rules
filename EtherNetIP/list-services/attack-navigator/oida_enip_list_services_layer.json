@@ -1,0 +1,14 @@
+{
+  "name": "OIDA EtherNet/IP --list-services",
+  "versions": { "attack": "14", "navigator": "4.9.1", "layer": "4.5" },
+  "domain": "ics-attack",
+  "description": "Discovery performed by oida ethernetip --list-services, detected by SIDs 9999992-9999997.",
+  "techniques": [
+    { "techniqueID": "T0846", "score": 100, "color": "#e60d0d", "enabled": true,
+      "comment": "Remote System Discovery: ListIdentity on several connections (9999992, 9999993) and correlation 9999997." },
+    { "techniqueID": "T0888", "score": 100, "color": "#e60d0d", "enabled": true,
+      "comment": "Remote System Information Discovery: ListServices (9999995), identity and CIP Security reads (9999996)." }
+  ],
+  "gradient": { "colors": ["#ffffff", "#e60d0d"], "minValue": 0, "maxValue": 100 },
+  "legendItems": [ { "label": "Detected by the EtherNet/IP rules", "color": "#e60d0d" } ]
+}
