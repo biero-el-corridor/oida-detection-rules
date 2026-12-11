@@ -545,7 +545,7 @@ alert enip any any -> any any (\
 
 
 # ------------------------------------------------------------------------------
-# RULE 2 : ENIP ListIdentity burst (>= 3 requests in 5 s from one source)
+# RULE 2 : ENIP ListIdentity burst (>= 3 requests in 2 s from one source)
 # Priority : 2 (discovery burst)
 # ------------------------------------------------------------------------------
 # OIDA sends 3 ListIdentity per run (one in the pycomm3 session, two on raw
@@ -553,20 +553,20 @@ alert enip any any -> any any (\
 # ------------------------------------------------------------------------------
 
 alert enip any any -> any any (\
-    msg:"ENIP ListIdentity burst (>=3 in 5s from one source)"; \
+    msg:"ENIP ListIdentity burst (>=3 in 2s from one source)"; \
     flow:to_server; \
     enip_command:99; \
-    threshold:type both, track by_src, count 3, seconds 5; \
+    threshold:type both, track by_src, count 3, seconds 2; \
     xbits:set,enip_listidentity_burst,track ip_pair,expire 30; \
     classtype:attempted-recon; \
     priority:2; \
-    sid:9999993; rev:1; \
+    sid:9999993; rev:2; \
 )
 
 
 # ------------------------------------------------------------------------------
 # RULE 3 : ENIP RegisterSession from a pycomm3 client (sender context _pycomm_)
-# Priority : 3 (identifies the pycomm3 library, not OIDA alone)
+# Priority : 2 (pycomm3 fingerprint more specific than a bare recon request)
 # ------------------------------------------------------------------------------
 
 alert enip any any -> any any (\
@@ -576,8 +576,8 @@ alert enip any any -> any any (\
     content:"_pycomm_"; offset:12; depth:8; \
     xbits:set,enip_pycomm3,track ip_pair,expire 30; \
     classtype:attempted-recon; \
-    priority:3; \
-    sid:9999994; rev:1; \
+    priority:2; \
+    sid:9999994; rev:2; \
 )
 
 

@@ -126,8 +126,8 @@ règles principales s'appuient donc sur la partie ENIP.
 | SID | Priorité | Détecte | Flag posé |
 | --- | --- | --- | --- |
 | `9999992` | 3 | requête ENIP ListIdentity | `enip_listidentity` |
-| `9999993` | 2 | rafale de ListIdentity : au moins 3 en 5 s depuis une source | `enip_listidentity_burst` |
-| `9999994` | 3 | RegisterSession avec sender context `_pycomm_` | `enip_pycomm3` |
+| `9999993` | 2 | rafale de ListIdentity : au moins 3 en 2 s depuis une source | `enip_listidentity_burst` |
+| `9999994` | 2 | RegisterSession avec sender context `_pycomm_` | `enip_pycomm3` |
 | `9999995` | 3 | requête ENIP ListServices | — |
 | `9999996` | 3 | au moins 3 Get_Attribute_Single sur l'objet EtherNet/IP Security (`0x5E`) en 2 s | — |
 | `9999997` | 1 | corrélation : ListServices après une session pycomm3 et une rafale de ListIdentity depuis la même paire d'IP | — |
@@ -232,7 +232,7 @@ message de découverte.
   légitimes.
 - Le jeu de test légitime est très petit. Une seule capture contient du trafic
   réel, avec un seul ListIdentity : la rafale de `9999993` (trois requêtes en
-  5 s) et le contexte `_pycomm_` de `9999994` ne sont donc pas vraiment mis à
+  2 s) et le contexte `_pycomm_` de `9999994` ne sont donc pas vraiment mis à
   l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
   de faux positifs sur du trafic réel n'est pas mesuré.
 
