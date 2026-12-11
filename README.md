@@ -280,7 +280,7 @@ Expected KNX SIDs: `9999960`, `9999961`, `9999962`, `9999965`, `9999969`
 
 SIDs KNX Nmap attendus sur `knx/nmap-scan/nmap_knx_nse.pcapng` :
 `9999970`, `9999971`, `9999972` (`9999973` exige que les deux requêtes viennent
-d'une même IP source ; sur la capture labo `lo` elles diffèrent, voir le README
+d'une même IP source ; sur la capture lab `lo` elles diffèrent, voir le README
 nmap-scan).
 
 `make test-opcua`, `make test-s7`, `make test-knx` and `make test-knx-nmap`

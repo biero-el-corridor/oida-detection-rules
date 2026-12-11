@@ -30,7 +30,7 @@ linktype EN10MB). Sorties nmap : `nmap_knx_nse_info.txt`,
 
 Les deux scripts NSE forment un **dialogue client-serveur** entre Nmap et la
 passerelle KNXnet/IP, **sans tunnel** : les deux envoient de simples requêtes
-core en UDP. Dans ce labo, le mock (netns du conteneur podman) n'a pas répondu,
+core en UDP. Dans ce lab, le mock (netns du conteneur podman) n'a pas répondu,
 la capture ne contient donc que le côté client - les réponses sont montrées en
 pointillés pour référence.
 
@@ -66,7 +66,7 @@ sequenceDiagram
   pas en TCP.
 - `knx-gateway-discover` est un script de pré-scan (root requis) : il envoie une
   SEARCH_REQUEST (0x0201) vers le groupe multicast 224.0.23.12:3671.
-- Le mock n'a répondu à aucune des deux requêtes dans ce labo (netns du
+- Le mock n'a répondu à aucune des deux requêtes dans ce lab (netns du
   conteneur podman, multicast non publié) : la capture ne contient que les
   requêtes - c'est ce que les règles détectent.
 - La SEARCH_REQUEST multicast quitte normalement par l'interface externe
@@ -120,12 +120,12 @@ d'où une corrélation par `threshold` sur `by_src` plutôt que deux xbits.
 tactique Discovery TA0102) : T0846 (Remote System Discovery), T0846.003
 (Multicast Discovery), T0888 (Remote System Information Discovery).
 
-## Notes de labo
+## Notes de lab
 
 - `knx-gateway-discover` est un script de pré-scan : sans root, il ne fait
   silencieusement rien ; `knx-gateway-info` exige un balayage `-sU` pour
   correspondre à sa règle de port UDP.
-- Sans la route multicast `dev lo`, la SEARCH_REQUEST part sur `wlo1` et ne
+- Sans la route multicast `dev lo`, la SEARCH_REQUEST part sur l'interface `wlo1` et ne
   peut pas être relue par Suricata 7 hors ligne.
 - Le balayage TCP par défaut de Nmap a tourné en parallèle du pré-scan (1000 ports) ;
   il est filtré hors de la capture par `tcpdump ... port 3671`.
