@@ -153,8 +153,8 @@ MITRE ATT&CK Navigator prête à importer (matrice ICS) :
 - Le tunneling UDP vers 127.0.0.1 est refusé par la cible (« retry with --tcp ») ;
   `--tcp` fonctionne. Pourquoi : en UDP il n'y a pas de connexion, la
   passerelle doit renvoyer ses réponses à l'adresse inscrite dans le champ
-  HPAI de la requête — et sur loopback cette adresse (127.0.0.1) n'est jamais
-  une adresse distante valide, la passerelle refuse donc le tunnel. En TCP,
+  HPAI de la requête, et sur loopback cette adresse (127.0.0.1) n'est jamais
+  une adresse distante valide : la passerelle refuse donc le tunnel. En TCP,
   c'est la connexion elle-même qui porte l'adresse du client, aucun champ du
   payload n'a besoin d'être routable.
 - `xknx` doit être installé d'abord (`pip install "oida-ics[knx]"`), sinon OIDA
@@ -164,3 +164,26 @@ MITRE ATT&CK Navigator prête à importer (matrice ICS) :
   recapture sur `-i lo` (EN10MB).
 - Un premier fichier de capture, écrasé par des essais ratés, ne contenait que
   5 paquets UDP ; il a été retiré du dépôt.
+
+## Perspectives
+
+Le refus de l'UDP vient du loopback, pas d'une limite du protocole KNXnet/IP.
+Plusieurs labs permettraient de valider le tunneling UDP de bout en bout :
+
+- **Deux conteneurs sur un bridge dédié** (par exemple
+  `podman network create knxlab`) : le mock dans l'un, OIDA dans l'autre.
+  Le tunnel UDP passe alors par de vraies adresses IP routables, le champ HPAI
+  est valide.
+- **Deux VM sur un réseau privé** (VirtualBox, incus) : même principe.
+- **Un vrai routeur KNX/IP** (par exemple Siemens N146 ou MDT SCN-IP100)
+  sur un segment Ethernet dédié, avec un poste d'ingénierie sous ETS.
+- **Un Raspberry Pi équipé d'une interface KNX IP**, servant de passerelle
+  sur le bus réel.
+- **En local sans conteneur** : lancer le mock sur l'adresse réelle de
+  l'interface (par exemple celle de `wlo1`) et tester
+  `oida knx <ip-de-wlo1> --gateway-scan --no-nat`, pour que le champ HPAI
+  contienne une adresse routable au lieu de 127.0.0.1.
+
+Dans chacun de ces cas, refaire la capture sur l'interface concernée et
+rejouer les règles : le SID 9999963 (SEARCH_REQUEST multicast), absent de notre
+capture `lo`, devrait enfin apparaître.
