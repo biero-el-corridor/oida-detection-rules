@@ -1,0 +1,44 @@
+<!--
+  Règles Wazuh pour la reconnaissance Modbus.
+  Dans /var/ossec/etc/rules/local_rules.xml du manager.
+  Deux voies d'escalade :
+    - 100200 : corrélation Suricata (SID 9999970 ou 9999971), niveau 12.
+    - 100202 puis 100201 : une requête recon unitaire (niveau 5), puis une
+      règle de fréquence qui monte au niveau 12 quand plusieurs requêtes recon
+      viennent de la même source dans la fenêtre. Couvre le balayage même si la
+      corrélation Suricata ne part pas.
+  Wazuh ne gère pas les codes MITRE ICS, d'où l'avertissement au chargement sur
+  T0846 et T0888. Il n'empêche pas le déclenchement.
+-->
+<group name="suricata,ics,">
+
+  <rule id="100200" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^(9999970|9999971)$</field>
+    <description>Reconnaissance Modbus, identification d'equipement (correlation Suricata)</description>
+    <mitre>
+      <id>T0846</id>
+      <id>T0888</id>
+    </mitre>
+  </rule>
+
+  <rule id="100202" level="5">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^(9999960|9999961|9999962)$</field>
+    <description>Requete de reconnaissance Modbus (code unitaire)</description>
+    <mitre>
+      <id>T0846</id>
+    </mitre>
+  </rule>
+
+  <rule id="100201" level="12" frequency="4" timeframe="60">
+    <if_matched_sid>100202</if_matched_sid>
+    <same_source_ip />
+    <description>Balayage de reconnaissance Modbus (rafale depuis une meme source)</description>
+    <mitre>
+      <id>T0846</id>
+      <id>T0888</id>
+    </mitre>
+  </rule>
+
+</group>

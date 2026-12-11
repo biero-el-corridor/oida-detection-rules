@@ -1,0 +1,24 @@
+# Détection d'une reconnaissance Modbus
+#
+# Requêtes d'identification et de diagnostic d'un équipement Modbus.
+# OIDA, smod ou Metasploit modbus_banner_grabbing les envoient pendant
+# leur reconnaissance. MITRE ATT&CK ICS T0846 et T0888.
+#
+# Module Modbus de Suricata, code de fonction décodé, requêtes du client.
+# Indépendant de l'équipement et du simulateur. Le module Modbus doit être
+# activé dans suricata.yaml.
+#
+# Corrélation 9999970 et 9999971 : deux codes d'identification distincts
+# depuis la même source, dans un sens ou dans l'autre. Le cas général d'un
+# balayage de N codes est couvert par Zeek (modbus/zeek) et par la règle de
+# fréquence Wazuh (modbus/siem).
+#
+# Faux positifs assumés : les codes 8 et 43 sont aussi émis par de vrais
+# outils de maintenance et d'inventaire. En production, filtrer les stations
+# d'ingénierie autorisées après observation du trafic normal.
+
+alert modbus any any -> any any (msg:"Modbus recon - Report Server ID (FC 17)"; flow:to_server,established; modbus:function 17; xbits:set,modbus.recon.fc17,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999960; rev:3;)
+alert modbus any any -> any any (msg:"Modbus recon - Read Device Identification (FC 43)"; flow:to_server,established; modbus:function 43; xbits:set,modbus.recon.fc43,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999961; rev:3;)
+alert modbus any any -> any any (msg:"Modbus recon - Diagnostics request (FC 8)"; flow:to_server,established; modbus:function 8; xbits:set,modbus.recon.fc08,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999962; rev:3;)
+alert modbus any any -> any any (msg:"Modbus recon - device fingerprinting sweep (FC43 apres FC17)"; flow:to_server,established; modbus:function 43; xbits:isset,modbus.recon.fc17,track ip_pair; classtype:attempted-recon; priority:1; sid:9999970; rev:3;)
+alert modbus any any -> any any (msg:"Modbus recon - device fingerprinting sweep (FC17 apres FC43)"; flow:to_server,established; modbus:function 17; xbits:isset,modbus.recon.fc43,track ip_pair; classtype:attempted-recon; priority:1; sid:9999971; rev:1;)
