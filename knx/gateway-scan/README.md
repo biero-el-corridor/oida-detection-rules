@@ -151,7 +151,12 @@ MITRE ATT&CK Navigator prête à importer (matrice ICS) :
 ## Notes de lab (échecs conservés comme preuves de travail)
 
 - Le tunneling UDP vers 127.0.0.1 est refusé par la cible (« retry with --tcp ») ;
-  `--tcp` fonctionne.
+  `--tcp` fonctionne. Pourquoi : en UDP il n'y a pas de connexion, la
+  passerelle doit renvoyer ses réponses à l'adresse inscrite dans le champ
+  HPAI de la requête — et sur loopback cette adresse (127.0.0.1) n'est jamais
+  une adresse distante valide, la passerelle refuse donc le tunnel. En TCP,
+  c'est la connexion elle-même qui porte l'adresse du client, aucun champ du
+  payload n'a besoin d'être routable.
 - `xknx` doit être installé d'abord (`pip install "oida-ics[knx]"`), sinon OIDA
   s'interrompt avec « xknx library required ».
 - Une première capture sur `any` (LINUX_SLL2, linktype 276) ne peut pas être
