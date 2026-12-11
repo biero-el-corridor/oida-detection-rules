@@ -196,6 +196,26 @@ que sur le mock OIDA, comme prévu d'après la section 4.
 Suricata inspecte la connexion ListServices avant la session et la rafale, et
 `9999997` a été manqué sur deux captures sur quatre.
 
+### Test négatif
+
+`pcap/oida_enip_default.pcap` : `oida ethernetip localhost`, sans `--list-services`.
+
+| SID | Alertes |
+| --- | --- |
+| `9999992` | 3 |
+| `9999993` | 1 |
+| `9999994` | 1 |
+| `9999995` | 0 |
+| `9999996` | 1 |
+| `9999997` | 0 |
+
+Sans `--list-services`, OIDA n'ouvre pas la connexion ListServices : `9999995` et
+`9999997` restent muettes. Le reste de l'exécution ne change pas : session
+pycomm3 (`9999994`), trois ListIdentity (`9999992`) envoyés ici en 0,8 s, donc
+dans la fenêtre de 2 s de `9999993`, et lectures de l'objet `0x5E` (`9999996`).
+La corrélation dépend donc bien de `--list-services`.
+
+
 ### Trafic légitime (faux positifs)
 
 Captures EtherNet/IP qui ne viennent pas d'OIDA, placées dans `legit/` (dépôt CISA
