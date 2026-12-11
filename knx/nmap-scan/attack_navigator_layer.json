@@ -1,0 +1,73 @@
+{
+  "name": "Empreinte Nmap NSE KNX (knx-gateway-discover / knx-gateway-info)",
+  "versions": {
+    "attack": "17",
+    "navigator": "5.2.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Comportement empreinté pour les scripts NSE stock knx-gateway-discover et knx-gateway-info (Nmap 7.95) : SEARCH_REQUEST multicast (0x0201) vers 224.0.23.12:3671 et DESCRIPTION_REQUEST unicast (0x0203) en UDP/3671, construites par knx.query() en trames de 14 octets (longueur totale 0x000E, HPAI 08 01). Détecté par les SIDs Suricata 9999970-9999973.",
+  "filters": {
+    "platforms": [
+      "Linux",
+      "Windows",
+      "Network Devices"
+    ]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showSubtechniques": false
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "Balayage SEARCH_REQUEST de knx-gateway-discover pour trouver les passerelles KNX/IP (SID 9999970)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T0846.003",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "SEARCH_REQUEST multicast 224.0.23.12:3671 (SID 9999970)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "DESCRIPTION_REQUEST de knx-gateway-info : nom de la passerelle, adresse KNX, serie, MAC, services (SID 9999971, correlation 9999973)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ff6666ff",
+      "#ffe766ff"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [],
+  "metadata": [],
+  "links": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubTechniquesWithParent": false
+}

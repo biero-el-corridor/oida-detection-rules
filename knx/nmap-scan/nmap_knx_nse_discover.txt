@@ -1,0 +1,8 @@
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-11 09:07 CET
+Nmap scan report for 127.0.0.1
+Host is up (0.0000080s latency).
+Not shown: 999 closed tcp ports (reset)
+PORT     STATE SERVICE
+1025/tcp open  NFS-or-IIS
+
+Nmap done: 1 IP address (1 host up) scanned in 3.29 seconds
