@@ -150,12 +150,15 @@ OIDA (`python3 services.py up ethernetip`), avec OIDA 1.0.6.
 | `pcap/oida_enip_list_services_opener.pcap` | `oida ethernetip localhost -p 44819 --list-services` | 44819 (OpENer) |
 | `pcap/oida_enip_default.pcap` | `oida ethernetip localhost` (sans `--list-services`, test négatif) | 44818 (mock) |
 
-Sorties OIDA correspondantes :
+<details>
+<summary>Sorties OIDA correspondantes (cliquer pour afficher)</summary>
 
-![Commande mock --list-services](img/oida_cmd_mock.png)
-![Commande Conpot](img/oida_cmd_conpot.png)
-![Commande OpENer](img/oida_cmd_opener.png)
-![Commande test négatif](img/oida_cmd_negatif.png)
+<img src="img/oida_cmd_mock.png" width="600" alt="Commande mock --list-services">
+<img src="img/oida_cmd_conpot.png" width="600" alt="Commande Conpot">
+<img src="img/oida_cmd_opener.png" width="600" alt="Commande OpENer">
+<img src="img/oida_cmd_negatif.png" width="600" alt="Commande test négatif">
+
+</details>
 
 ---
 ## 6. Validation
