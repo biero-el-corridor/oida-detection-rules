@@ -1,0 +1,25 @@
+Suricata 8.0.3 et 7.0.17 (resultats identiques), OIDA 1.0.6, pyads 3.6.0
+
+set-state.pcap (oida ads 127.0.0.1 --set-state STOP|RESET|CONFIG|RECONFIG --confirm, 4 connexions) :
+  9999923 x4  9999924 x4  9999929 x4
+
+benign.pcap (oida ads -i, oida ads --set-state RUN, pyads : 10 ReadState puis WriteControl RUN) :
+  (aucune alerte)
+
+stop_then_run.pcap (ReadDeviceInfo, ReadState, WriteControl STOP puis RUN, meme connexion) :
+  9999923 x1  9999924 x1  9999929 x1   (la remise en RUN n'alerte pas, SID 9999925)
+
+Autres clients et etats (captures de lab contre le serveur ADS simule, non incluses) :
+  pyads : read_device_info, read_state, write_control(STOP) : 9999923 x1  9999924 x1  9999929 x1
+  WriteControl STOP seul, sans identification               : 9999923 x1  9999924 x1
+  WriteControl STOP sans donnees (WriteLen = 0)             : 9999923 x1  9999924 x1  9999929 x1
+  WriteControl SHUTDOWN (12)                                : 9999923 x1  9999924 x1  9999929 x1
+  WriteControl RUN seul                                     : (aucune alerte)
+
+Ablation sur set-state.pcap (editcap, trame retiree dans la connexion STOP) :
+  sans ReadDeviceInfo (trame 4) : 9999923 x4  9999924 x4  9999929 x3
+  sans ReadState (trame 8)      : 9999923 x4  9999924 x4  9999929 x3
+  sans WriteControl (trame 10)  : 9999923 x3  9999924 x3  9999929 x3
+
+Autre commande ADS (capture non incluse) :
+  oida ads -e (enumerate-symbols) : (aucune alerte)

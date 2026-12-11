@@ -1,0 +1,47 @@
+# Arrêt d'un automate Beckhoff TwinCAT par ADS (TCP 48898)
+#
+# Détecte l'ordre WriteControl qui fait sortir l'automate de RUN : STOP, RESET,
+# CONFIG ou tout autre état. L'automate n'exécute plus son programme.
+# Envoyé par `oida ads <IP> --set-state <ETAT> --confirm`, mais aussi par tout
+# client ADS (pyads, TwinCAT XAE). MITRE ATT&CK ICS : T0816, T0881.
+#
+# Les règles posent des marqueurs (flowbits) sur la connexion TCP :
+#
+#   SID      Voit                         Fait
+#   9999921  ReadDeviceInfo               marqueur, sans alerte
+#   9999922  ReadState                    marqueur, sans alerte
+#   9999923  ordre vers un état != RUN    alerte priorité 2, marqueur « arrêt demandé »
+#   9999925  ordre vers RUN               efface « arrêt demandé », sans alerte
+#   9999924  arrêt accepté                alerte priorité 2
+#   9999929  les 3 marqueurs + accepté    alerte priorité 1 (séquence d'OIDA)
+#
+# 9999925 est nécessaire : la réponse de l'automate ne contient pas l'état
+# demandé. Sans elle, le « OK » d'un redémarrage serait pris pour un arrêt.
+#
+# Suricata n'a pas de module ADS. Octets testés, depuis le début des données TCP :
+#
+#   0..1    00 00, réservé
+#   22..23  CmdId : 01 ReadDeviceInfo, 04 ReadState, 05 WriteControl
+#   24..25  04 00 requête, 05 00 réponse
+#   30..33  ErrorCode, 0 = pas d'erreur
+#   38..39  requête : état demandé, 5 = RUN
+#   38..41  réponse : Result, 0 = accepté
+#
+# Indice : OIDA enchaîne identification et arrêt en 0,36 ms (capture locale),
+# un opérateur met plusieurs secondes.
+#
+# Limites : un arrêt de maintenance déclenche 9999923 et 9999924, filtrer les
+# postes d'ingénierie. Des messages AMS regroupés ou découpés dans TCP ne sont
+# pas vus. Détails dans le README.
+
+# Identification de l'automate, sans alerte
+alert tcp any any -> any 48898 (msg:"ADS - ReadDeviceInfo"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|01 00 04 00|"; offset:22; depth:4; flowbits:set,ads.devinfo; noalert; classtype:attempted-recon; priority:3; sid:9999921; rev:2;)
+alert tcp any any -> any 48898 (msg:"ADS - ReadState"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|04 00 04 00|"; offset:22; depth:4; flowbits:set,ads.readstate; noalert; classtype:attempted-recon; priority:3; sid:9999922; rev:2;)
+
+# Ordre du client : arrêt ou remise en RUN
+alert tcp any any -> any 48898 (msg:"ADS - WriteControl vers un etat autre que RUN (STOP, RESET, CONFIG...)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|05 00 04 00|"; offset:22; depth:4; byte_test:2,!=,5,38,little; flowbits:set,ads.writectrl; classtype:attempted-dos; priority:2; sid:9999923; rev:2;)
+alert tcp any any -> any 48898 (msg:"ADS - WriteControl RUN"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|05 00 04 00|"; offset:22; depth:4; byte_test:2,=,5,38,little; flowbits:unset,ads.writectrl; noalert; classtype:attempted-recon; priority:3; sid:9999925; rev:1;)
+
+# Réponse de l'automate : arrêt accepté
+alert tcp any 48898 -> any any (msg:"ADS - WriteControl d'arret accepte par le PLC"; flow:to_client,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|05 00 05 00|"; offset:22; depth:4; content:"|00 00 00 00|"; offset:30; depth:4; content:"|00 00 00 00|"; offset:38; depth:4; flowbits:isset,ads.writectrl; classtype:attempted-dos; priority:2; sid:9999924; rev:2;)
+alert tcp any 48898 -> any any (msg:"ADS - Identification du PLC puis arret accepte (ReadDeviceInfo + ReadState + WriteControl)"; flow:to_client,established,no_stream; content:"|00 00|"; offset:0; depth:2; content:"|05 00 05 00|"; offset:22; depth:4; content:"|00 00 00 00|"; offset:30; depth:4; content:"|00 00 00 00|"; offset:38; depth:4; flowbits:isset,ads.writectrl; flowbits:isset,ads.devinfo; flowbits:isset,ads.readstate; metadata:mitre_technique_id T0816, mitre_technique_id T0881; classtype:attempted-dos; priority:1; sid:9999929; rev:2;)
