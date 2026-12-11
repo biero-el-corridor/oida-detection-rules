@@ -1,0 +1,11 @@
+# OIDA KNX --gateway-scan en tunnel UDP (variante UDP des SIDs 9999960-9999969, TCP)
+# Lab: bridge podman knxlab (10.99.0.0/24), mock Calimero 10.99.0.2:3671,
+# OIDA lance depuis un conteneur du meme reseau avec --no-nat (HPAI routable,
+# sinon la passerelle refuse le tunnel UDP comme sur loopback).
+# En tunnel UDP, les TUNNELING_REQUEST du bus passent sur le port data ephemere
+# (ici 33484) et apparaissent cote client en to_client ; la sonde a le cEMI
+# 2e 00 B0 60 a l'offset 10 (11 00 B0 60 en TCP), APCI 00 80 a l'offset 18.
+alert udp any any -> any 3671 (msg:"KNX OIDA UDP - CONNECT_REQUEST tunnel UDP 3671"; flow:to_server; content:"|06 10 02 05|"; offset:0; depth:4; xbits:set,knx_udp_connect,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999974; rev:1;)
+alert udp any any -> any any (msg:"KNX OIDA UDP - TUNNELING_REQUEST DeviceDescriptorRead (sonde scan bus, port data ephemere)"; flow:to_client; content:"|06 10 04 20|"; offset:0; depth:4; content:"|2E 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; xbits:set,knx_udp_probe,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999975; rev:1;)
+alert udp any any -> any any (msg:"KNX OIDA UDP - rafale scan bus (>=20 DeviceDescriptorRead en 600s)"; flow:to_client; content:"|06 10 04 20|"; offset:0; depth:4; content:"|2E 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; threshold:type both, track by_src, seconds 600, count 20; classtype:attempted-recon; priority:2; sid:9999976; rev:1;)
+alert udp any any -> any any (msg:"KNX CRITICAL - OIDA gateway-scan UDP fingerprint (CONNECT + sondes TUNNELING_REQUEST)"; flow:to_client; content:"|06 10 04 20|"; offset:0; depth:4; xbits:isset,knx_udp_connect,track ip_pair; xbits:isset,knx_udp_probe,track ip_pair; threshold:type limit, track by_both, seconds 60, count 1; classtype:attempted-recon; priority:1; sid:9999977; rev:1;)
