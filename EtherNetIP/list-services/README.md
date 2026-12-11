@@ -174,6 +174,25 @@ que sur le mock OIDA, comme prévu d'après la section 4.
 Suricata inspecte la connexion ListServices avant la session et la rafale, et
 `9999997` a été manqué sur deux captures sur quatre.
 
+### Trafic légitime (faux positifs)
+
+Captures EtherNet/IP qui ne viennent pas d'OIDA, placées dans `legit/` (dépôt CISA
+`icsnpp-enip`, dossier `testing/traces/`). Même commande que ci-dessus, avec
+`legit/*` à la place de `pcap/*.pcap`. Rejoué avec Suricata 7.0.3 (les tests
+ci-dessus ont été faits avec la 8.0.8).
+
+| Capture | Contenu ENIP (tshark) | Alertes |
+| --- | --- | --- |
+| `enip_cip_example.pcap` | 93 Ko : 1 ListIdentity en requête (`10.1.1.167` vers `10.1.1.164:44818`, trame 371) avec sa réponse, 267 SendUnitData | `9999992` (1) |
+| `malformed_request_paths.pcapng` | 904 octets, aucune commande ENIP décodée par tshark | aucune |
+| `multiple_service_packet_cip.pcapng` | 344 octets, 1 SendUnitData | aucune |
+| `set_attribute_single_service_cip.pcapng` | 500 octets, 1 SendUnitData | aucune |
+
+`9999993`, `9999994`, `9999995`, `9999996` et `9999997` ne se déclenchent sur aucune
+des quatre captures. Seule `9999992` alerte, sur le ListIdentity d'un client
+légitime : c'est le faux positif attendu pour une règle qui ne regarde qu'un
+message de découverte.
+
 ---
 
 ## 7. Limites
@@ -187,8 +206,15 @@ Suricata inspecte la connexion ListServices avant la session et la rafale, et
   connexion CIP s'ouvre, ce qui n'arrive jamais contre Conpot.
 - La corrélation est sensible au timing, car elle repose sur des xbits posés
   avant que la requête ListServices soit inspectée.
-- Cibles de test uniquement. Aucun trafic EtherNet/IP légitime n'a encore été
-  rejoué, donc le taux de faux positifs n'est pas mesuré.
+- Faux positif mesuré : `9999992` se déclenche sur un ListIdentity légitime
+  (`legit/enip_cip_example.pcap`, trame 371). Les règles de corrélation
+  (`9999993`, `9999994`, `9999997`) restent silencieuses sur les quatre captures
+  légitimes.
+- Le jeu de test légitime est très petit. Une seule capture contient du trafic
+  réel, avec un seul ListIdentity : la rafale de `9999993` (trois requêtes en
+  5 s) et le contexte `_pycomm_` de `9999994` ne sont donc pas vraiment mis à
+  l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
+  de faux positifs sur du trafic réel n'est pas mesuré.
 
 ---
 
@@ -197,7 +223,9 @@ Suricata inspecte la connexion ListServices avant la session et la rafale, et
 - [ ] Test négatif : capturer `oida ethernetip <cible>` sans `--list-services`.
       Attendu : pas de ListServices, donc `9999995` et `9999997` restent muettes
       alors que `9999992`-`9999994` se déclenchent.
-- [ ] Rejouer du trafic EtherNet/IP légitime (captures d'exemple Wireshark).
+- [x] Rejouer du trafic EtherNet/IP légitime : 4 captures du dépôt CISA
+      `icsnpp-enip` dans `legit/` (voir section 6). Reste à ajouter une capture
+      du wiki Wireshark ou d'ICS-pcap avec davantage de trafic de découverte.
 - [ ] Ajouter le fast.log de chaque test dans un dossier `evidence/`.
 - [x] Couche ATT&CK for ICS dans [`attack-navigator/`](attack-navigator/)
       (T0846 Remote System Discovery, T0888 Remote System Information Discovery).
