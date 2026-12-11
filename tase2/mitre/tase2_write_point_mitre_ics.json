@@ -1,0 +1,40 @@
+{
+  "name": "OIDA TASE.2 Write-Point Detection",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "MITRE ATT&CK for ICS mapping for oida tase2 --write-point (SID 9999981-9999990)",
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "tactic": "discovery",
+      "color": "#ffd54f",
+      "comment": "SID 9999982: MMS getNameList VMD domain enumeration (VCC/ICC)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "color": "#ffd54f",
+      "comment": "SID 9999983: MMS read probing Bilateral_Table_ID, Supported_Features, TASE2_Version",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1692",
+      "tactic": "impair-process-control",
+      "color": "#ef5350",
+      "comment": "SID 9999984 / 9999990: Unauthorized MMS write (SetDataValueRequest) on TASE.2 point",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T0836",
+      "tactic": "impair-process-control",
+      "color": "#ef5350",
+      "comment": "SID 9999984 / 9999990: Setpoint modification (ICC1/Setpoint -> 230.0)",
+      "enabled": true
+    }
+  ]
+}
