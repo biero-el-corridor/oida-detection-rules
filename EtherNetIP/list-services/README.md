@@ -261,7 +261,7 @@ message de découverte.
   l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
   de faux positifs sur du trafic réel n'est pas mesuré.
 
-  ---
+---
 
 ## 8. MITRE ATT&CK for ICS
 
