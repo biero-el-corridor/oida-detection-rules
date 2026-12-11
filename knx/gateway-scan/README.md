@@ -31,43 +31,43 @@ fingerprint and its Suricata rules.
 KNX has no encryption and no authentication: every frame is plaintext, so the
 whole behaviour is visible on the wire.
 
-## Client-server dialogue
+## Dialogue client-serveur
 
-`--gateway-scan` is a **client-server dialogue** between OIDA (the client) and
-the KNXnet/IP gateway (the server), in four phases. The gateway acknowledges
-every request, so the exchange is fully deterministic:
+`--gateway-scan` est un **dialogue client-serveur** entre OIDA (le client) et
+la passerelle KNXnet/IP (le serveur), en quatre phases. La passerelle accuse
+chaque requête, l'échange est donc totalement déterministe :
 
-1. **Gateway info** — unicast `DESCRIPTION_REQUEST` to learn name, MAC, serial
-   and supported services.
-2. **Gateway discovery** — multicast `SEARCH_REQUEST` so every gateway on the
-   segment answers.
-3. **Tunnel setup** — TCP/3671 `CONNECT_REQUEST`/`CONNECT_RESPONSE`, then
-   `CONNECTIONSTATE` keepalives.
-4. **Bus sweep** — one `TUNNELING_REQUEST` per individual address, each
-   acknowledged by a `TUNNELING_ACK`.
+1. **Infos passerelle** — `DESCRIPTION_REQUEST` en unicast pour apprendre nom,
+   MAC, n° de série et services supportés.
+2. **Découverte des passerelles** — `SEARCH_REQUEST` en multicast pour que
+   chaque passerelle du segment réponde.
+3. **Ouverture du tunnel** — `CONNECT_REQUEST`/`CONNECT_RESPONSE` en TCP/3671,
+   puis keepalives `CONNECTIONSTATE`.
+4. **Balayage du bus** — un `TUNNELING_REQUEST` par adresse individuelle,
+   chacun accusé par un `TUNNELING_ACK`.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant O as OIDA (--gateway-scan --tcp)
-    participant G as KNXnet/IP gateway
+    participant G as Passerelle KNXnet/IP
 
-    Note over O,G: 1. Gateway info (UDP/3671)
+    Note over O,G: 1. Infos passerelle (UDP/3671)
     O->>G: DESCRIPTION_REQUEST (0x0203)
-    G-->>O: DESCRIPTION_RESPONSE (0x0204) name, MAC, serial, services
+    G-->>O: DESCRIPTION_RESPONSE (0x0204) nom, MAC, serie, services
 
-    Note over O,G: 2. Gateway discovery (UDP multicast)
+    Note over O,G: 2. Découverte des passerelles (UDP multicast)
     O->>G: SEARCH_REQUEST (0x0201) -> 224.0.23.12:3671
     G-->>O: SEARCH_RESPONSE (0x0202)
 
-    Note over O,G: 3. TCP tunnel on port 3671
+    Note over O,G: 3. Tunnel TCP sur le port 3671
     O->>G: CONNECT_REQUEST (0x0205)
-    G-->>O: CONNECT_RESPONSE (0x0206) channel id
+    G-->>O: CONNECT_RESPONSE (0x0206) id de canal
     O->>G: CONNECTIONSTATE_REQUEST (0x0207)
     G-->>O: CONNECTIONSTATE_RESPONSE (0x0208)
 
-    Note over O,G: 4. Bus sweep, one probe per address
-    loop 1.1.1 to 1.1.255
+    Note over O,G: 4. Balayage du bus, une sonde par adresse
+    loop 1.1.1 à 1.1.255
         O->>G: TUNNELING_REQUEST (0x0420) cEMI L_Data.req APCI 0x0080
         G-->>O: TUNNELING_ACK (0x0421)
     end
