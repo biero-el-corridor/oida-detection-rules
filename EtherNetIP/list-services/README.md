@@ -178,8 +178,9 @@ Suricata inspecte la connexion ListServices avant la session et la rafale, et
 
 Captures EtherNet/IP qui ne viennent pas d'OIDA, placées dans `legit/` (dépôt CISA
 `icsnpp-enip`, dossier `testing/traces/`). Même commande que ci-dessus, avec
-`legit/*` à la place de `pcap/*.pcap`. Rejoué avec Suricata 7.0.3 (les tests
-ci-dessus ont été faits avec la 8.0.8).
+`legit/*` à la place de `pcap/*.pcap`. Rejoué avec Suricata 8.0.8, comme les tests
+ci-dessus : les règles se chargent sans erreur et les captures d'attaque du
+tableau redonnent les mêmes SID.
 
 | Capture | Contenu ENIP (tshark) | Alertes |
 | --- | --- | --- |
