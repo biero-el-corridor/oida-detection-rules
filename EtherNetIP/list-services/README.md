@@ -138,7 +138,26 @@ l'empreinte d'OIDA. Les flags utilisent des `xbits` avec `track ip_pair`, parce
 qu'OIDA répartit son exécution sur plusieurs connexions TCP.
 
 ---
+## Captures de référence
 
+Toutes les captures ont été faites en loopback (`tcpdump -i lo`) contre le lab
+OIDA (`python3 services.py up ethernetip`), avec OIDA 1.0.6.
+
+| Capture | Commande OIDA | Port |
+| --- | --- | --- |
+| `pcap/oida_enip_list_services_1.pcap` / `_2.pcap` | `oida ethernetip localhost --list-services` | 44818 (mock) |
+| `pcap/oida_enip_list_services_conpot.pcap` | `oida ethernetip localhost -p 44823 --list-services` | 44823 (Conpot) |
+| `pcap/oida_enip_list_services_opener.pcap` | `oida ethernetip localhost -p 44819 --list-services` | 44819 (OpENer) |
+| `pcap/oida_enip_default.pcap` | `oida ethernetip localhost` (sans `--list-services`, test négatif) | 44818 (mock) |
+
+Sorties OIDA correspondantes :
+
+![Commande mock --list-services](img/oida_cmd_mock.png)
+![Commande Conpot](img/oida_cmd_conpot.png)
+![Commande OpENer](img/oida_cmd_opener.png)
+![Commande test négatif](img/oida_cmd_negatif.png)
+
+---
 ## 6. Validation
 
 Suricata 8.0.8. Le parseur ENIP doit être activé et connaître les ports du lab :
