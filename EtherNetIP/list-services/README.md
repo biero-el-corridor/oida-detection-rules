@@ -238,6 +238,8 @@ des quatre captures. Seule `9999992` alerte, sur le ListIdentity d'un client
 légitime : c'est le faux positif attendu pour une règle qui ne regarde qu'un
 message de découverte.
 
+Les fast.log de chaque rejeu sont dans [`evidence/`](evidence/).
+
 ---
 
 ## 7. Limites
