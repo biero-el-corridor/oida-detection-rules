@@ -1,7 +1,7 @@
 # KNXnet/IP - OIDA `--gateway-scan` en tunnel UDP (lab bridge dédié)
 
 Variante **UDP** de l'empreinte `oida knx --gateway-scan` de
-[`../gateway-scan/`](../gateway-scan/) (qui utilisait `--tcp` sur loopback).
+[`../oida-gateway-scan-tcp/`](../oida-gateway-scan-tcp/) (qui utilisait `--tcp` sur loopback).
 
 ```bash
 oida knx 10.99.0.2 -p 3671 --no-nat --gateway-scan -r 1.1.1-1.1.30
@@ -84,8 +84,8 @@ apparaissent côté client en `to_client` ; le cEMI de la sonde est `2E 00 B0 60
 Validation (Suricata 7.0.10, hors ligne) :
 
 ```bash
-suricata -r knx/gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng \
-  -S knx/gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+suricata -r knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng \
+  -S knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
   -l /tmp/suri-udp --runmode single -k none
 grep -o '999997.' /tmp/suri-udp/eve.json | sort | uniq -c
 ```

@@ -127,8 +127,8 @@ KNXnet/IP :
 Validation (Suricata 7.0.10, rejeu hors ligne de la capture de référence) :
 
 ```bash
-suricata -r knx/gateway-scan/oida_knx_gateway_scan.pcapng \
-  -S knx/gateway-scan/oida_knx_gateway_scan.rules \
+suricata -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng \
+  -S knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
   -l /tmp/suri-knx --runmode single -k none
 grep -o '999996.' /tmp/suri-knx/eve.json | sort | uniq -c
 ```

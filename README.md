@@ -18,7 +18,7 @@ correlate several operations that belong to the same scan.
 | Siemens S7comm | [`s7comm/`](s7comm/) : [`s7 -i/`](s7comm/s7%20-i/) | `oida s7 <IP> -i` | rules, reference capture |
 | Modbus TCP | — | — | planned |
 | OPC UA | [`OPC-UA/`](OPC-UA/) : [`get-endpoint/`](OPC-UA/get-endpoint/) | `oida opcua opc.tcp://<IP>:4840 --get-endpoints` | rules, reference capture |
-| KNXnet/IP | [`knx/`](knx/) : [`gateway-scan/`](knx/gateway-scan/), [`gateway-scan-udp/`](knx/gateway-scan-udp/), [`nmap-scan/`](knx/nmap-scan/) | `oida knx <IP> -p 3671 --gateway-scan --tcp` et `--no-nat` en UDP (lab bridge) ; scripts NSE Nmap `knx-gateway-discover` / `knx-gateway-info` | règles, captures de référence |
+| KNXnet/IP | [`knx/`](knx/) : [`oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/), [`oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/), [`nmap-gateway-scan/`](knx/nmap-gateway-scan/) | `oida knx <IP> -p 3671 --gateway-scan --tcp` et `--no-nat` en UDP (lab bridge) ; scripts NSE Nmap `knx-gateway-discover` / `knx-gateway-info` | règles, captures de référence |
 | IEC 60870-5-104 | — | — | planned |
 
 Each protocol folder contains:
@@ -38,9 +38,9 @@ complete rule set: every protocol file concatenated, with a generated header.
 - The per-protocol files remain the source of truth:
   - [`s7comm/s7 -i/oida_s7_-i_detection.rules`](s7comm/s7%20-i/oida_s7_-i_detection.rules)
   - [`OPC-UA/get-endpoint/oida_opcua_get_endpoints.rules`](OPC-UA/get-endpoint/oida_opcua_get_endpoints.rules)
-  - [`knx/gateway-scan/oida_knx_gateway_scan.rules`](knx/gateway-scan/oida_knx_gateway_scan.rules)
-  - [`knx/nmap-scan/nmap_knx_nse.rules`](knx/nmap-scan/nmap_knx_nse.rules)
-  - [`knx/gateway-scan-udp/oida_knx_gateway_scan_udp.rules`](knx/gateway-scan-udp/oida_knx_gateway_scan_udp.rules)
+  - [`knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules`](knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules)
+  - [`knx/nmap-gateway-scan/nmap_knx_nse.rules`](knx/nmap-gateway-scan/nmap_knx_nse.rules)
+  - [`knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules`](knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules)
 - SIDs are unique across the whole set. `make test` replays all reference
   captures through the global file.
 
@@ -125,11 +125,11 @@ tunneling is rejected on loopback/NAT'd targets, hence `--tcp`.
 | `9999969` | correlation — TCP tunnel, probe burst on the same IP pair |
 
 The reference capture is
-[`knx/gateway-scan/oida_knx_gateway_scan.pcapng`](knx/gateway-scan/oida_knx_gateway_scan.pcapng)
+[`knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng`](knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng)
 (3256 packets on `lo`). See
-[`knx/gateway-scan/README.md`](knx/gateway-scan/README.md) for the PDU
+[`knx/oida-gateway-scan-tcp/README.md`](knx/oida-gateway-scan-tcp/README.md) for the PDU
 sequence, per-rule match, validation output and false-positive notes, and
-[`knx/gateway-scan/attack_navigator_layer.json`](knx/gateway-scan/attack_navigator_layer.json)
+[`knx/oida-gateway-scan-tcp/attack_navigator_layer.json`](knx/oida-gateway-scan-tcp/attack_navigator_layer.json)
 for the MITRE ATT&CK for ICS Navigator layer (T0840, T0846, T0846.003, T0888).
 
 ### KNXnet/IP : scripts NSE Nmap `knx-gateway-discover` / `knx-gateway-info`
@@ -148,13 +148,13 @@ elle n'est donc pas spécifique à Nmap seule ; le profil Nmap est comportementa
 | `9999973` | corrélation — >= 2 requêtes discovery KNX (trame complète) depuis une même source en 60 s |
 
 La capture de référence est
-[`knx/nmap-scan/nmap_knx_nse.pcapng`](knx/nmap-scan/nmap_knx_nse.pcapng)
+[`knx/nmap-gateway-scan/nmap_knx_nse.pcapng`](knx/nmap-gateway-scan/nmap_knx_nse.pcapng)
 (4 paquets sur `lo`, multicast forcé via `lo` par une route ponctuelle pour
 que Suricata 7 puisse la relire). Voir
-[`knx/nmap-scan/README.md`](knx/nmap-scan/README.md) pour les trames observées,
+[`knx/nmap-gateway-scan/README.md`](knx/nmap-gateway-scan/README.md) pour les trames observées,
 la correspondance par règle, la validation et la note de syntaxe Suricata
 UDP/xbits, et
-[`knx/nmap-scan/attack_navigator_layer.json`](knx/nmap-scan/attack_navigator_layer.json)
+[`knx/nmap-gateway-scan/attack_navigator_layer.json`](knx/nmap-gateway-scan/attack_navigator_layer.json)
 pour la couche Navigator (T0846, T0846.003, T0888).
 
 ### KNXnet/IP — OIDA `--gateway-scan` en tunnel UDP
@@ -174,9 +174,9 @@ tunnel UDP). En tunnel UDP, le port data est éphémère et les sondes ont le cE
 | `9999977` | corrélation CONNECT + sondes, priorité 1 |
 
 Capture de référence :
-[`knx/gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng`](knx/gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng)
+[`knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng`](knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng)
 (764 paquets, `eth0` conteneur, EN10MB). Voir
-[`knx/gateway-scan-udp/README.md`](knx/gateway-scan-udp/README.md).
+[`knx/oida-gateway-scan-udp/README.md`](knx/oida-gateway-scan-udp/README.md).
 
 ## Design
 
@@ -213,17 +213,17 @@ Conventions:
 ├── oida_detection.rules                  # generated global rule set (34 rules)
 ├── knx/
 │   ├── README.md                         # OIDA KNX capability map
-│   ├── gateway-scan/
+│   ├── oida-gateway-scan-tcp/
 │   │   ├── README.md                     # PDU sequence, rule table, validation
 │   │   ├── attack_navigator_layer.json   # MITRE ATT&CK for ICS Navigator layer
 │   │   ├── oida_knx_gateway_scan.rules
 │   │   └── oida_knx_gateway_scan.pcapng
-│   ├── gateway-scan-udp/
+│   ├── oida-gateway-scan-udp/
 │   │   ├── README.md                     # lab bridge podman, spécificités UDP, règles, validation
 │   │   ├── oida_knx_gateway_scan_udp.rules
 │   │   ├── oida_knx_gateway_scan_udp.pcapng
 │   │   └── oida_knx_udp_scan.txt
-│   └── nmap-scan/
+│   └── nmap-gateway-scan/
 │       ├── README.md                     # trames observées, table des règles, validation
 │       ├── attack_navigator_layer.json   # couche Navigator (Nmap NSE)
 │       ├── nmap_knx_nse.rules
@@ -295,7 +295,7 @@ make test
 Run the KNX reference capture through the same global file:
 
 ```bash
-suricata -r knx/gateway-scan/oida_knx_gateway_scan.pcapng \
+suricata -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng \
   -S oida_detection.rules \
   -l /tmp/oida-knx --runmode single -k none
 
@@ -306,10 +306,10 @@ Expected KNX SIDs: `9999960`, `9999961`, `9999962`, `9999965`, `9999969`
 (`9999963` needs a capture that includes the multicast interface, and
 `9999964` fires when the gateway description goes over TCP).
 
-SIDs KNX Nmap attendus sur `knx/nmap-scan/nmap_knx_nse.pcapng` :
+SIDs KNX Nmap attendus sur `knx/nmap-gateway-scan/nmap_knx_nse.pcapng` :
 `9999970`, `9999971`, `9999972` (`9999973` exige que les deux requêtes viennent
 d'une même IP source ; sur la capture lab `lo` elles diffèrent, voir le README
-nmap-scan).
+nmap-gateway-scan).
 
 `make test-opcua`, `make test-s7`, `make test-knx` and `make test-knx-nmap`
 run one capture each.

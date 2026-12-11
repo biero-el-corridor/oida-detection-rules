@@ -93,8 +93,8 @@ sequenceDiagram
 Validation (Suricata 7.0.10, rejeu hors ligne) :
 
 ```bash
-suricata -r knx/nmap-scan/nmap_knx_nse.pcapng \
-  -S knx/nmap-scan/nmap_knx_nse.rules \
+suricata -r knx/nmap-gateway-scan/nmap_knx_nse.pcapng \
+  -S knx/nmap-gateway-scan/nmap_knx_nse.rules \
   -l /tmp/suri-nmap --runmode single -k none
 grep -o '999997.' /tmp/suri-nmap/eve.json | sort | uniq -c
 ```

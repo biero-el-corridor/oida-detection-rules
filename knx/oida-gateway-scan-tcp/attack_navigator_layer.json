@@ -1,5 +1,5 @@
 {
-  "name": "OIDA KNX gateway-scan fingerprint",
+  "name": "OIDA KNX oida-gateway-scan-tcp fingerprint",
   "versions": {
     "attack": "17",
     "navigator": "5.2.0",
