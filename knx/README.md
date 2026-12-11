@@ -17,6 +17,12 @@ at the protocol level; OIDA prints both warnings on every run.
 | [`gateway-scan/oida_knx_gateway_scan.rules`](gateway-scan/oida_knx_gateway_scan.rules) | Suricata rules |
 | [`gateway-scan/oida_knx_gateway_scan.pcapng`](gateway-scan/oida_knx_gateway_scan.pcapng) | reference capture, 3256 packets |
 
+## Other tools
+
+| Path | Content |
+| --- | --- |
+| [`nmap-scan/`](nmap-scan/) | fingerprint for the stock Nmap NSE scripts `knx-gateway-discover` / `knx-gateway-info` |
+
 ## Command surface
 
 ### Connection
@@ -75,3 +81,4 @@ UDP tunneling is rejected by many IP routers and by loopback/NAT'd targets;
 | Command | Subfolder | Detection |
 | --- | --- | --- |
 | `oida knx <IP> -p 3671 --gateway-scan --tcp` | [`gateway-scan/`](gateway-scan/) | CONNECT_REQUEST, DeviceDescriptorRead sweep, gateway DESCRIPTION_REQUEST, correlated by xbits |
+| `nmap -sU -p 3671 --script knx-gateway-info` + `--script knx-gateway-discover` | [`nmap-scan/`](nmap-scan/) | 14-byte `knx.query()` frames (`00 0E 08 01`): SEARCH_REQUEST multicast + DESCRIPTION_REQUEST UDP, SIDs 9999970-9999973 |

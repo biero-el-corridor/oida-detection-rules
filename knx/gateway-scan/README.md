@@ -31,6 +31,48 @@ fingerprint and its Suricata rules.
 KNX has no encryption and no authentication: every frame is plaintext, so the
 whole behaviour is visible on the wire.
 
+## Client-server dialogue
+
+`--gateway-scan` is a **client-server dialogue** between OIDA (the client) and
+the KNXnet/IP gateway (the server), in four phases. The gateway acknowledges
+every request, so the exchange is fully deterministic:
+
+1. **Gateway info** — unicast `DESCRIPTION_REQUEST` to learn name, MAC, serial
+   and supported services.
+2. **Gateway discovery** — multicast `SEARCH_REQUEST` so every gateway on the
+   segment answers.
+3. **Tunnel setup** — TCP/3671 `CONNECT_REQUEST`/`CONNECT_RESPONSE`, then
+   `CONNECTIONSTATE` keepalives.
+4. **Bus sweep** — one `TUNNELING_REQUEST` per individual address, each
+   acknowledged by a `TUNNELING_ACK`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as OIDA (--gateway-scan --tcp)
+    participant G as KNXnet/IP gateway
+
+    Note over O,G: 1. Gateway info (UDP/3671)
+    O->>G: DESCRIPTION_REQUEST (0x0203)
+    G-->>O: DESCRIPTION_RESPONSE (0x0204) name, MAC, serial, services
+
+    Note over O,G: 2. Gateway discovery (UDP multicast)
+    O->>G: SEARCH_REQUEST (0x0201) -> 224.0.23.12:3671
+    G-->>O: SEARCH_RESPONSE (0x0202)
+
+    Note over O,G: 3. TCP tunnel on port 3671
+    O->>G: CONNECT_REQUEST (0x0205)
+    G-->>O: CONNECT_RESPONSE (0x0206) channel id
+    O->>G: CONNECTIONSTATE_REQUEST (0x0207)
+    G-->>O: CONNECTIONSTATE_RESPONSE (0x0208)
+
+    Note over O,G: 4. Bus sweep, one probe per address
+    loop 1.1.1 to 1.1.255
+        O->>G: TUNNELING_REQUEST (0x0420) cEMI L_Data.req APCI 0x0080
+        G-->>O: TUNNELING_ACK (0x0421)
+    end
+```
+
 ## Observed frame sequence
 
 The KNXnet/IP header is 6 bytes: `06 10 <service type:2> <total length:2>`.

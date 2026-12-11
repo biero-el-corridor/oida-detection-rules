@@ -1,0 +1,66 @@
+{
+  "name": "Nmap NSE KNX fingerprint (knx-gateway-discover / knx-gateway-info)",
+  "versions": {
+    "attack": "17",
+    "navigator": "5.2.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Behaviour fingerprinted for the stock Nmap NSE scripts knx-gateway-discover and knx-gateway-info (Nmap 7.95): multicast SEARCH_REQUEST (0x0201) to 224.0.23.12:3671 and unicast DESCRIPTION_REQUEST (0x0203) on UDP/3671, both built by knx.query() as 14-byte frames (total length 0x000E, HPAI 08 01). Detected by Suricata SIDs 9999970-9999973.",
+  "filters": {
+    "platforms": ["Linux", "Windows", "Network Devices"]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showSubtechniques": false
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "knx-gateway-discover SEARCH_REQUEST sweep for KNX/IP gateways (SID 9999970)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T0846.003",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "SEARCH_REQUEST multicast 224.0.23.12:3671 (SID 9999970)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "knx-gateway-info DESCRIPTION_REQUEST: gateway name, KNX address, serial, MAC, services (SID 9999971, correlation 9999973)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": ["#ff6666ff", "#ffe766ff"],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [],
+  "metadata": [],
+  "links": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubTechniquesWithParent": false
+}
