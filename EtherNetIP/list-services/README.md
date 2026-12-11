@@ -261,3 +261,10 @@ message de découverte.
   l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
   de faux positifs sur du trafic réel n'est pas mesuré.
 
+  ---
+
+## 8. MITRE ATT&CK for ICS
+
+Couche Navigator : [`attack-navigator/oida_enip_list_services_layer.json`](attack-navigator/oida_enip_list_services_layer.json)
+(T0846 Remote System Discovery, T0888 Remote System Information Discovery).
+
