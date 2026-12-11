@@ -115,7 +115,7 @@ OpENer; the CIP part depends on the device.
 | SID | Behaviour |
 | --- | --- |
 | `9999992` | ENIP ListIdentity request |
-| `9999993` | ListIdentity burst (at least 3 in 5 s from one source) |
+| `9999993` | ListIdentity burst (at least 3 in 2 s from one source) |
 | `9999994` | RegisterSession from a pycomm3 client (`_pycomm_`) |
 | `9999995` | ENIP ListServices request |
 | `9999996` | EtherNet/IP Security object reads (CIP class `0x5E`) |
