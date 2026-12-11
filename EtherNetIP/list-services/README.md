@@ -236,16 +236,3 @@ message de découverte.
   l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
   de faux positifs sur du trafic réel n'est pas mesuré.
 
----
-
-## 8. À faire avant la version finale
-
-- [ ] Test négatif : capturer `oida ethernetip <cible>` sans `--list-services`.
-      Attendu : pas de ListServices, donc `9999995` et `9999997` restent muettes
-      alors que `9999992`-`9999994` se déclenchent.
-- [x] Rejouer du trafic EtherNet/IP légitime : 4 captures du dépôt CISA
-      `icsnpp-enip` dans `legit/` (voir section 6). Reste à ajouter une capture
-      du wiki Wireshark ou d'ICS-pcap avec davantage de trafic de découverte.
-- [ ] Ajouter le fast.log de chaque test dans un dossier `evidence/`.
-- [x] Couche ATT&CK for ICS dans [`attack-navigator/`](attack-navigator/)
-      (T0846 Remote System Discovery, T0888 Remote System Information Discovery).
