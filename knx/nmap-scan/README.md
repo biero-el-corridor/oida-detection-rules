@@ -1,93 +1,88 @@
-# KNXnet/IP - Nmap NSE fingerprint (`knx-gateway-discover`, `knx-gateway-info`)
+# KNXnet/IP - empreinte Nmap NSE (`knx-gateway-discover`, `knx-gateway-info`)
 
-Detection content for the **stock Nmap NSE scripts** (Nmap 7.95,
-`/usr/share/nmap/scripts/`), run against the OIDA mock KNXnet/IP gateway
-(Calimero) on 127.0.0.1:3671:
+Contenu de détection pour les **scripts NSE stock** de Nmap 7.95
+(`/usr/share/nmap/scripts/`), exécutés contre le mock KNXnet/IP OIDA
+(Calimero) sur 127.0.0.1:3671 :
 
 ```bash
 nmap -n -Pn -sU -p 3671 --script knx-gateway-info 127.0.0.1
-# multicast forced through lo so the capture stays EN10MB for Suricata:
+# multicast forcé via lo pour garder une capture EN10MB lisible par Suricata :
 sudo ip route replace 224.0.23.12/32 dev lo
 nmap -n -Pn -e lo --script knx-gateway-discover 127.0.0.1
 sudo ip route del 224.0.23.12/32 dev lo
 ```
 
-Both scripts craft their query with the same helper (`knx.query()` in
-`knx.lua`), which always builds a **14-byte** KNXnet/IP frame:
+Les deux scripts fabriquent leur requête avec le même helper (`knx.query()`
+dans `knx.lua`), qui produit toujours une trame KNXnet/IP de **14 octets** :
 
 ```text
-06 10 <service:2> 00 0E 08 01 <src ip:4> <src port:2>
-                       │  │  └── HPAI: structure length 8, host protocol 0x01 (UDP)
-                       │  └── total length 0x000E  <- nmap fingerprint
-                       └── service type
+06 10 <service:2> 00 0E 08 01 <ip src:4> <port src:2>
+                       │  │  └── HPAI : longueur 8, protocole hote 0x01 (UDP)
+                       │  └── longueur totale 0x000E
+                       └── type de service
 ```
 
-`00 0E` (total length) + `08 01` (HPAI) at offset 6 pins the **full frame**,
-but note it is the spec-fixed size of any SEARCH/DESCRIPTION_REQUEST (header 6
-+ HPAI 8 = 14 bytes), so it is **not** Nmap-specific on its own. What makes the
-Nmap profile is the combination: empty UDP probes (`-sU` preamble), discovery
-requests sent **without a tunnel**, and the same-source correlation (9999973).
-
-Reference capture: `nmap_knx_nse.pcapng` (4 packets, captured on `lo`,
-linktype EN10MB). Nmap scan output: `nmap_knx_nse_info.txt`,
+La capture de référence : `nmap_knx_nse.pcapng` (4 paquets, sur `lo`,
+linktype EN10MB). Sorties nmap : `nmap_knx_nse_info.txt`,
 `nmap_knx_nse_discover.txt`.
 
-## Client-server dialogue
+## Dialogue client-serveur
 
-The two NSE scripts are a **client-server dialogue** between Nmap and the KNXnet/IP
-gateway, with no tunnel: both scripts send bare core-service requests over UDP.
-In this lab the mock (podman container netns) did not answer, so the capture
-holds only the client side — the responses are shown dashed for reference.
+Les deux scripts NSE forment un **dialogue client-serveur** entre Nmap et la
+passerelle KNXnet/IP, **sans tunnel** : les deux envoient de simples requêtes
+core en UDP. Dans ce labo, le mock (netns du conteneur podman) n'a pas répondu,
+la capture ne contient donc que le côté client — les réponses sont montrées en
+pointillés pour référence.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant N as Nmap (NSE scripts)
-    participant G as KNXnet/IP gateway
+    participant N as Nmap (scripts NSE)
+    participant G as Passerelle KNXnet/IP
 
-    Note over N,G: UDP port scan preamble (-sU -p 3671)
-    N->>G: empty UDP probes -> port 3671 (x2)
+    Note over N,G: PrEambule du scan de ports UDP (-sU -p 3671)
+    N->>G: sondes UDP vides -> port 3671 (x2)
 
     Note over N,G: knx-gateway-info (portrule 3671/udp)
     N->>G: DESCRIPTION_REQUEST 06 10 02 03 00 0E 08 01 <ip> <port> UDP/3671
-    G-->>N: DESCRIPTION_RESPONSE (0x0204) name, KNX address, serial, MAC, services
+    G-->>N: DESCRIPTION_RESPONSE (0x0204) nom, adresse KNX, serie, MAC, services
 
     Note over N,G: knx-gateway-discover (prerule, multicast)
     N->>G: SEARCH_REQUEST 06 10 02 01 00 0E 08 01 <ip> <port> UDP -> 224.0.23.12:3671
-    G-->>N: SEARCH_RESPONSE (0x0202) from each gateway
+    G-->>N: SEARCH_RESPONSE (0x0202) de chaque passerelle
 ```
 
-## Observed frames
+## Trames observées
 
 ```text
-127.0.0.1.56960 > 127.0.0.1.3671  UDP len 0     <- nmap -sU empty probe
-127.0.0.1.56962 > 127.0.0.1.3671  UDP len 0     <- nmap -sU empty probe
+127.0.0.1.56960 > 127.0.0.1.3671  UDP len 0     <- sonde UDP vide nmap (-sU)
+127.0.0.1.56962 > 127.0.0.1.3671  UDP len 0     <- sonde UDP vide nmap (-sU)
 127.0.0.1.41102 > 127.0.0.1.3671  UDP len 14    <- 06 10 02 03 00 0E 08 01 7F 00 00 01 A0 8E
 10.188.58.50.60110 > 224.0.23.12.3671 UDP len 14 <- 06 10 02 01 00 0E 08 01 7F 00 00 01 CA A0
 ```
 
-- `knx-gateway-info` has a UDP portrule (3671/udp `efcp`); its action inherits
-  the **UDP** socket, so the DESCRIPTION_REQUEST (0x0203) goes over UDP/3671,
-  not TCP.
-- `knx-gateway-discover` is a prerule script (needs root): it sends one
-  SEARCH_REQUEST (0x0201) to the KNX multicast group 224.0.23.12:3671.
-- The mock did not answer either request in this lab (podman container netns,
-  multicast not published), so the capture holds requests only - which is what
-  the rules detect.
-- The multicast SEARCH_REQUEST normally leaves via the external interface
-  (radiotap/SLL2, not replayable by Suricata 7 offline); the one-off route
-  `224.0.23.12/32 dev lo` forces it onto `lo` (EN10MB) for the capture.
+- `knx-gateway-info` a une portrule UDP (3671/udp `efcp`) ; son action hérite
+  du socket **UDP**, la DESCRIPTION_REQUEST (0x0203) part donc en UDP/3671,
+  pas en TCP.
+- `knx-gateway-discover` est un script prerule (root requis) : il envoie une
+  SEARCH_REQUEST (0x0201) vers le groupe multicast 224.0.23.12:3671.
+- Le mock n'a répondu à aucune des deux requêtes dans ce labo (netns du
+  conteneur podman, multicast non publié) : la capture ne contient que les
+  requêtes — c'est ce que les règles détectent.
+- La SEARCH_REQUEST multicast quitte normalement par l'interface externe
+  (radiotap/SLL2, non relisible par Suricata 7 hors ligne) ; la route ponctuelle
+  `224.0.23.12/32 dev lo` la force sur `lo` (EN10MB) pour la capture.
 
-## Rules
+## Règles
 
-| SID | Match | Priority | Alerts on reference capture |
+| SID | Correspondance | Priorité | Alertes sur la capture de référence |
 | --- | --- | --- | --- |
-| `9999970` | full SEARCH_REQUEST frame `06 10 02 01 00 0E` + `08 01` @6 to 224.0.23.12:3671; sets `xbits knx_nmap_search` | 3 | 1 |
-| `9999971` | full DESCRIPTION_REQUEST frame `06 10 02 03 00 0E` + `08 01` @6 on UDP/3671; sets `xbits knx_nmap_desc` | 3 | 1 |
-| `9999972` | empty UDP datagram to port 3671 (`dsize:0`) - nmap `-sU` probe preamble | 4 | 2 |
-| `9999973` | >= 2 full-frame KNX discovery requests (search+description) from one source in 60 s | 1 | 0 on the `lo` capture (see below) |
+| `9999970` | SEARCH_REQUEST `06 10 02 01 00 0E` + `08 01` @6 vers 224.0.23.12:3671 ; pose `xbits knx_nmap_search` | 3 | 1 |
+| `9999971` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` + `08 01` @6 en UDP/3671 ; pose `xbits knx_nmap_desc` | 3 | 1 |
+| `9999972` | datagramme UDP vide vers le port 3671 (`dsize:0`) — préambule `nmap -sU` | 4 | 2 |
+| `9999973` | >= 2 requêtes KNX discovery depuis une même source en 60 s (search + description) | 1 | 0 sur la capture `lo` (voir ci-dessous) |
 
-Validation (Suricata 7.0.10, offline replay):
+Validation (Suricata 7.0.10, rejeu hors ligne) :
 
 ```bash
 suricata -r knx/nmap-scan/nmap_knx_nse.pcapng \
@@ -96,39 +91,41 @@ suricata -r knx/nmap-scan/nmap_knx_nse.pcapng \
 grep -o '999997.' /tmp/suri-nmap/eve.json | sort | uniq -c
 ```
 
-Observed: `9999970` x1, `9999971` x1, `9999972` x2. `9999973` does not fire on
-this capture because the two Nmap requests left with different source IPs
-(127.0.0.1 for the unicast info request, 10.188.58.50 for the multicast
-discover). On a real network the scanner has a single IP and the correlation
-fires; verified on a synthetic same-source capture (`9999973` x1).
+Obtenu : `9999970` x1, `9999971` x1, `9999972` x2. `9999973` ne tire pas sur
+cette capture car les deux requêtes Nmap partent avec des IP source différentes
+(127.0.0.1 pour la requête unicast, 10.188.58.50 pour le multicast). Sur un vrai
+réseau, le scanner a une seule IP et la corrélation tire ; vérifié sur une
+capture synthétique même source (`9999973` x1).
 
-Suricata syntax note: on UDP, `xbits` rules must carry `flow:to_server` and can
-only use `track ip_pair` (`by_src` + `to_server` is a parse error), so the
-correlation rule uses a `threshold` on `by_src` instead of two xbits.
+Note de syntaxe Suricata : en UDP, les règles `xbits` exigent `flow:to_server`
+et n'acceptent que `track ip_pair` (`by_src` + `to_server` = erreur de parse),
+d'où une corrélation par `threshold` sur `by_src` plutôt que deux xbits.
 
-## False positives
+## Faux positifs
 
-- The `00 0E 08 01` frame shape is spec-fixed for SEARCH/DESCRIPTION_REQUEST:
-  the OIDA reference capture itself trips `9999971` (its UDP description request
-  has the same shape), and conversely the Nmap capture also trips the generic
-  `9999963`/`9999965` from the OIDA set. The full-frame rules only remove
-  malformed/truncated variants, they do not separate tools by themselves.
-- The Nmap-specific value is behavioural: `9999972` (empty `-sU` probes to 3671)
-  plus discovery requests **without a preceding CONNECT/tunnel**, then the
-  same-source correlation `9999973` (priority 1).
-- `9999972` alone is weak - it fires on any UDP port scan of 3671.
+- La forme `00 0E 08 01` est la taille **fixée par la spec** pour
+  SEARCH/DESCRIPTION_REQUEST : la capture OIDA de la PR 1 déclenche elle-même
+  `9999971` (sa requête description a la même forme), et réciproquement la
+  capture Nmap déclenche aussi `9999963`/`9999965` de la PR 1. Les règles
+  "trame complète" ne font qu'éliminer les variantes malformées, elles ne
+  séparent pas les outils à elles seules.
+- La valeur spécifique de Nmap est **comportementale** : `9999972` (sondes
+  `-sU` vides vers 3671) + requêtes discovery **sans CONNECT/tunnel** +
+  corrélation même source `9999973` (priorité 1).
+- `9999972` seule est faible : elle tire sur tout scan de ports UDP de 3671.
 
-## ATT&CK for ICS mapping
+## Correspondance ATT&CK for ICS
 
-[`attack_navigator_layer.json`](attack_navigator_layer.json) (ICS matrix,
-Discovery TA0102): T0846 (Remote System Discovery), T0846.003 (Multicast
-Discovery), T0888 (Remote System Information Discovery).
+[`attack_navigator_layer.json`](attack_navigator_layer.json) (matrice ICS,
+tactique Discovery TA0102) : T0846 (Remote System Discovery), T0846.003
+(Multicast Discovery), T0888 (Remote System Information Discovery).
 
-## Lab notes
+## Notes de labo
 
-- `knx-gateway-discover` is a prerule script and silently does nothing without
-  root; `knx-gateway-info` needs a `-sU` scan to match its UDP portrule.
-- Without the `dev lo` multicast route, the SEARCH_REQUEST leaves on `wlo1`
-  and cannot be replayed by Suricata 7 offline.
-- Nmap's default TCP port scan ran alongside the prerule (1000 ports); it is
-  filtered out of the capture by `tcpdump ... port 3671`.
+- `knx-gateway-discover` est un script prerule : sans root, il ne fait
+  silencieusement rien ; `knx-gateway-info` exige un scan `-sU` pour
+  correspondre à sa portrule UDP.
+- Sans la route multicast `dev lo`, la SEARCH_REQUEST part sur `wlo1` et ne
+  peut pas être relue par Suricata 7 hors ligne.
+- Le scan TCP par défaut de Nmap a tourné en parallèle du prerule (1000 ports) ;
+  il est filtré hors de la capture par `tcpdump ... port 3671`.

@@ -1,14 +1,18 @@
 {
-  "name": "Nmap NSE KNX fingerprint (knx-gateway-discover / knx-gateway-info)",
+  "name": "Empreinte Nmap NSE KNX (knx-gateway-discover / knx-gateway-info)",
   "versions": {
     "attack": "17",
     "navigator": "5.2.0",
     "layer": "4.5"
   },
   "domain": "ics-attack",
-  "description": "Behaviour fingerprinted for the stock Nmap NSE scripts knx-gateway-discover and knx-gateway-info (Nmap 7.95): multicast SEARCH_REQUEST (0x0201) to 224.0.23.12:3671 and unicast DESCRIPTION_REQUEST (0x0203) on UDP/3671, both built by knx.query() as 14-byte frames (total length 0x000E, HPAI 08 01). Detected by Suricata SIDs 9999970-9999973.",
+  "description": "Comportement empreinté pour les scripts NSE stock knx-gateway-discover et knx-gateway-info (Nmap 7.95) : SEARCH_REQUEST multicast (0x0201) vers 224.0.23.12:3671 et DESCRIPTION_REQUEST unicast (0x0203) en UDP/3671, construites par knx.query() en trames de 14 octets (longueur totale 0x000E, HPAI 08 01). Détecté par les SIDs Suricata 9999970-9999973.",
   "filters": {
-    "platforms": ["Linux", "Windows", "Network Devices"]
+    "platforms": [
+      "Linux",
+      "Windows",
+      "Network Devices"
+    ]
   },
   "sorting": 0,
   "layout": {
@@ -24,7 +28,7 @@
       "techniqueID": "T0846",
       "tactic": "discovery",
       "color": "#ff6666ff",
-      "comment": "knx-gateway-discover SEARCH_REQUEST sweep for KNX/IP gateways (SID 9999970)",
+      "comment": "Balayage SEARCH_REQUEST de knx-gateway-discover pour trouver les passerelles KNX/IP (SID 9999970)",
       "enabled": true,
       "metadata": [],
       "links": [],
@@ -44,7 +48,7 @@
       "techniqueID": "T0888",
       "tactic": "discovery",
       "color": "#ff6666ff",
-      "comment": "knx-gateway-info DESCRIPTION_REQUEST: gateway name, KNX address, serial, MAC, services (SID 9999971, correlation 9999973)",
+      "comment": "DESCRIPTION_REQUEST de knx-gateway-info : nom de la passerelle, adresse KNX, serie, MAC, services (SID 9999971, correlation 9999973)",
       "enabled": true,
       "metadata": [],
       "links": [],
@@ -52,7 +56,10 @@
     }
   ],
   "gradient": {
-    "colors": ["#ff6666ff", "#ffe766ff"],
+    "colors": [
+      "#ff6666ff",
+      "#ffe766ff"
+    ],
     "minValue": 0,
     "maxValue": 100
   },
