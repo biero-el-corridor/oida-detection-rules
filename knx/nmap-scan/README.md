@@ -1,6 +1,6 @@
 # KNXnet/IP - empreinte Nmap NSE (`knx-gateway-discover`, `knx-gateway-info`)
 
-Contenu de détection pour les **scripts NSE stock** de Nmap 7.95
+Contenu de détection pour les **scripts NSE standard** de Nmap 7.95
 (`/usr/share/nmap/scripts/`), exécutés contre le mock KNXnet/IP OIDA
 (Calimero) sur 127.0.0.1:3671 :
 
@@ -12,7 +12,7 @@ nmap -n -Pn -e lo --script knx-gateway-discover 127.0.0.1
 sudo ip route del 224.0.23.12/32 dev lo
 ```
 
-Les deux scripts fabriquent leur requête avec le même helper (`knx.query()`
+Les deux scripts fabriquent leur requête avec la même fonction utilitaire (`knx.query()`
 dans `knx.lua`), qui produit toujours une trame KNXnet/IP de **14 octets** :
 
 ```text
@@ -31,7 +31,7 @@ linktype EN10MB). Sorties nmap : `nmap_knx_nse_info.txt`,
 Les deux scripts NSE forment un **dialogue client-serveur** entre Nmap et la
 passerelle KNXnet/IP, **sans tunnel** : les deux envoient de simples requêtes
 core en UDP. Dans ce labo, le mock (netns du conteneur podman) n'a pas répondu,
-la capture ne contient donc que le côté client — les réponses sont montrées en
+la capture ne contient donc que le côté client - les réponses sont montrées en
 pointillés pour référence.
 
 ```mermaid
@@ -40,14 +40,14 @@ sequenceDiagram
     participant N as Nmap (scripts NSE)
     participant G as Passerelle KNXnet/IP
 
-    Note over N,G: PrEambule du scan de ports UDP (-sU -p 3671)
+    Note over N,G: Préambule du balayage de ports UDP (-sU -p 3671)
     N->>G: sondes UDP vides -> port 3671 (x2)
 
-    Note over N,G: knx-gateway-info (portrule 3671/udp)
+    Note over N,G: knx-gateway-info (règle de port 3671/udp)
     N->>G: DESCRIPTION_REQUEST 06 10 02 03 00 0E 08 01 <ip> <port> UDP/3671
     G-->>N: DESCRIPTION_RESPONSE (0x0204) nom, adresse KNX, serie, MAC, services
 
-    Note over N,G: knx-gateway-discover (prerule, multicast)
+    Note over N,G: knx-gateway-discover (script de pré-scan, multicast)
     N->>G: SEARCH_REQUEST 06 10 02 01 00 0E 08 01 <ip> <port> UDP -> 224.0.23.12:3671
     G-->>N: SEARCH_RESPONSE (0x0202) de chaque passerelle
 ```
@@ -61,14 +61,14 @@ sequenceDiagram
 10.188.58.50.60110 > 224.0.23.12.3671 UDP len 14 <- 06 10 02 01 00 0E 08 01 7F 00 00 01 CA A0
 ```
 
-- `knx-gateway-info` a une portrule UDP (3671/udp `efcp`) ; son action hérite
+- `knx-gateway-info` a une règle de port UDP (3671/udp `efcp`) ; son action hérite
   du socket **UDP**, la DESCRIPTION_REQUEST (0x0203) part donc en UDP/3671,
   pas en TCP.
-- `knx-gateway-discover` est un script prerule (root requis) : il envoie une
+- `knx-gateway-discover` est un script de pré-scan (root requis) : il envoie une
   SEARCH_REQUEST (0x0201) vers le groupe multicast 224.0.23.12:3671.
 - Le mock n'a répondu à aucune des deux requêtes dans ce labo (netns du
   conteneur podman, multicast non publié) : la capture ne contient que les
-  requêtes — c'est ce que les règles détectent.
+  requêtes - c'est ce que les règles détectent.
 - La SEARCH_REQUEST multicast quitte normalement par l'interface externe
   (radiotap/SLL2, non relisible par Suricata 7 hors ligne) ; la route ponctuelle
   `224.0.23.12/32 dev lo` la force sur `lo` (EN10MB) pour la capture.
@@ -79,8 +79,8 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | `9999970` | SEARCH_REQUEST `06 10 02 01 00 0E` + `08 01` @6 vers 224.0.23.12:3671 ; pose `xbits knx_nmap_search` | 3 | 1 |
 | `9999971` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` + `08 01` @6 en UDP/3671 ; pose `xbits knx_nmap_desc` | 3 | 1 |
-| `9999972` | datagramme UDP vide vers le port 3671 (`dsize:0`) — préambule `nmap -sU` | 4 | 2 |
-| `9999973` | >= 2 requêtes KNX discovery depuis une même source en 60 s (search + description) | 1 | 0 sur la capture `lo` (voir ci-dessous) |
+| `9999972` | datagramme UDP vide vers le port 3671 (`dsize:0`) - préambule `nmap -sU` | 4 | 2 |
+| `9999973` | >= 2 requêtes KNX de découverte depuis une même source en 60 s (SEARCH + DESCRIPTION) | 1 | 0 sur la capture `lo` (voir ci-dessous) |
 
 Validation (Suricata 7.0.10, rejeu hors ligne) :
 
@@ -110,9 +110,9 @@ d'où une corrélation par `threshold` sur `by_src` plutôt que deux xbits.
   "trame complète" ne font qu'éliminer les variantes malformées, elles ne
   séparent pas les outils à elles seules.
 - La valeur spécifique de Nmap est **comportementale** : `9999972` (sondes
-  `-sU` vides vers 3671) + requêtes discovery **sans CONNECT/tunnel** +
+  `-sU` vides vers 3671) + requêtes de découverte **sans CONNECT/tunnel** +
   corrélation même source `9999973` (priorité 1).
-- `9999972` seule est faible : elle tire sur tout scan de ports UDP de 3671.
+- `9999972` seule est faible : elle tire sur tout balayage de ports UDP de 3671.
 
 ## Correspondance ATT&CK for ICS
 
@@ -122,10 +122,10 @@ tactique Discovery TA0102) : T0846 (Remote System Discovery), T0846.003
 
 ## Notes de labo
 
-- `knx-gateway-discover` est un script prerule : sans root, il ne fait
-  silencieusement rien ; `knx-gateway-info` exige un scan `-sU` pour
-  correspondre à sa portrule UDP.
+- `knx-gateway-discover` est un script de pré-scan : sans root, il ne fait
+  silencieusement rien ; `knx-gateway-info` exige un balayage `-sU` pour
+  correspondre à sa règle de port UDP.
 - Sans la route multicast `dev lo`, la SEARCH_REQUEST part sur `wlo1` et ne
   peut pas être relue par Suricata 7 hors ligne.
-- Le scan TCP par défaut de Nmap a tourné en parallèle du prerule (1000 ports) ;
+- Le balayage TCP par défaut de Nmap a tourné en parallèle du pré-scan (1000 ports) ;
   il est filtré hors de la capture par `tcpdump ... port 3671`.

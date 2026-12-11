@@ -131,7 +131,7 @@ sequence, per-rule match, validation output and false-positive notes, and
 [`knx/gateway-scan/attack_navigator_layer.json`](knx/gateway-scan/attack_navigator_layer.json)
 for the MITRE ATT&CK for ICS Navigator layer (T0840, T0846, T0846.003, T0888).
 
-### KNXnet/IP — scripts NSE Nmap `knx-gateway-discover` / `knx-gateway-info`
+### KNXnet/IP : scripts NSE Nmap `knx-gateway-discover` / `knx-gateway-info`
 
 Les scripts NSE stock de Nmap (pas OIDA) construisent chaque requête KNX avec
 `knx.query()` sous forme de trame de 14 octets : `06 10 <svc:2> 00 0E 08 01 <ip:4> <port:2>`.

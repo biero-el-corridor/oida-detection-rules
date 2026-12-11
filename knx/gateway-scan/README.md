@@ -37,13 +37,13 @@ whole behaviour is visible on the wire.
 la passerelle KNXnet/IP (le serveur), en quatre phases. La passerelle accuse
 chaque requête, l'échange est donc totalement déterministe :
 
-1. **Infos passerelle** — `DESCRIPTION_REQUEST` en unicast pour apprendre nom,
+1. **Infos passerelle** : `DESCRIPTION_REQUEST` en unicast pour apprendre nom,
    MAC, n° de série et services supportés.
-2. **Découverte des passerelles** — `SEARCH_REQUEST` en multicast pour que
+2. **Découverte des passerelles** : `SEARCH_REQUEST` en multicast pour que
    chaque passerelle du segment réponde.
-3. **Ouverture du tunnel** — `CONNECT_REQUEST`/`CONNECT_RESPONSE` en TCP/3671,
+3. **Ouverture du tunnel** : `CONNECT_REQUEST`/`CONNECT_RESPONSE` en TCP/3671,
    puis keepalives `CONNECTIONSTATE`.
-4. **Balayage du bus** — un `TUNNELING_REQUEST` par adresse individuelle,
+4. **Balayage du bus** : un `TUNNELING_REQUEST` par adresse individuelle,
    chacun accusé par un `TUNNELING_ACK`.
 
 ```mermaid
