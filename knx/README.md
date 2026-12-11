@@ -81,4 +81,5 @@ UDP tunneling is rejected by many IP routers and by loopback/NAT'd targets;
 | Command | Subfolder | Detection |
 | --- | --- | --- |
 | `oida knx <IP> -p 3671 --gateway-scan --tcp` | [`gateway-scan/`](gateway-scan/) | CONNECT_REQUEST, DeviceDescriptorRead sweep, gateway DESCRIPTION_REQUEST, correlated by xbits |
+| `oida knx <IP> -p 3671 --gateway-scan --no-nat` (UDP, lab bridge) | [`gateway-scan-udp/`](gateway-scan-udp/) | idem en tunnel UDP, port data éphémère, cEMI `2E 00 B0 60`, SIDs 9999974-9999977 |
 | `nmap -sU -p 3671 --script knx-gateway-info` + `--script knx-gateway-discover` | [`nmap-scan/`](nmap-scan/) | trames `knx.query()` de 14 octets (`00 0E 08 01`) : SEARCH_REQUEST multicast + DESCRIPTION_REQUEST UDP, SIDs 9999970-9999973 |
