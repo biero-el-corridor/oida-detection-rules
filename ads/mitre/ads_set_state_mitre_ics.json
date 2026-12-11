@@ -1,0 +1,20 @@
+{
+  "name": "Arret d'automate Beckhoff ADS",
+  "versions": { "attack": "20", "navigator": "5.1.0", "layer": "4.5" },
+  "domain": "ics-attack",
+  "description": "oida ads --set-state : techniques ICS couvertes par les regles Suricata ADS (SID 9999921-9999925, 9999929)",
+  "techniques": [
+    {
+      "techniqueID": "T0816",
+      "tactic": "inhibit-response-function",
+      "color": "#e60d0d",
+      "comment": "SID 9999923 / 9999924 : WriteControl vers un etat autre que RUN, accepte par le PLC. SID 9999929 : precede d'une identification du PLC."
+    },
+    {
+      "techniqueID": "T0881",
+      "tactic": "inhibit-response-function",
+      "color": "#e60d0d",
+      "comment": "SID 9999924 / 9999929 : runtime PLC arrete, la logique ne s'execute plus."
+    }
+  ]
+}

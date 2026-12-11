@@ -1,0 +1,34 @@
+Wazuh 4.12.0 (image docker wazuh/wazuh-manager), eve.json produit par Suricata 8.0.3 sur set-state.pcap
+
+$ grep '"signature_id":9999929' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
+**Phase 2: Completed decoding.
+	name: 'json'
+	alert.signature: 'ADS - Identification du PLC puis arret accepte (ReadDeviceInfo + ReadState + WriteControl)'
+	alert.signature_id: '9999929'
+**Phase 3: Completed filtering (rules).
+	id: '100210'
+	level: '13'
+	description: 'ADS : identification puis arret accepte de l'automate (sequence d'OIDA set-state)'
+**Alert to be generated.
+
+$ grep '"signature_id":9999923' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
+**Phase 2: Completed decoding.
+	name: 'json'
+	alert.signature: 'ADS - WriteControl vers un etat autre que RUN (STOP, RESET, CONFIG...)'
+	alert.signature_id: '9999923'
+**Phase 3: Completed filtering (rules).
+	id: '100211'
+	level: '10'
+	description: 'ADS : ordre d'arret d'automate Beckhoff (WriteControl)'
+**Alert to be generated.
+
+$ grep '"signature_id":9999924' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
+**Phase 2: Completed decoding.
+	name: 'json'
+	alert.signature: 'ADS - WriteControl d'arret accepte par le PLC'
+	alert.signature_id: '9999924'
+**Phase 3: Completed filtering (rules).
+	id: '100211'
+	level: '10'
+	description: 'ADS : ordre d'arret d'automate Beckhoff (WriteControl)'
+**Alert to be generated.

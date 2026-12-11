@@ -1,0 +1,32 @@
+<!--
+  Règles Wazuh pour l'arrêt d'un automate Beckhoff par ADS.
+  Dans /var/ossec/etc/rules/local_rules.xml du manager.
+    - 100211 : ordre d'arrêt envoyé ou accepté (SID 9999923 ou 9999924), niveau 10.
+      Peut être de la maintenance : vérifier le poste source.
+    - 100210 : identification de l'automate puis arrêt accepté (SID 9999929),
+      niveau 13. À traiter comme un incident.
+  Wazuh ne gère pas les codes MITRE ICS, d'où l'avertissement au chargement sur
+  T0816 et T0881. Il n'empêche pas le déclenchement.
+-->
+<group name="suricata,ics,ads,">
+
+  <rule id="100211" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^(9999923|9999924)$</field>
+    <description>ADS : ordre d'arret d'automate Beckhoff (WriteControl)</description>
+    <mitre>
+      <id>T0816</id>
+    </mitre>
+  </rule>
+
+  <rule id="100210" level="13">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9999929$</field>
+    <description>ADS : identification puis arret accepte de l'automate (sequence d'OIDA set-state)</description>
+    <mitre>
+      <id>T0816</id>
+      <id>T0881</id>
+    </mitre>
+  </rule>
+
+</group>
