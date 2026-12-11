@@ -75,7 +75,22 @@ sequenceDiagram
 
 ## Séquence de trames observée
 
-L'en-tête KNXnet/IP fait 6 octets : `06 10 <type de service:2> <longueur totale:2>`.
+### Anatomie de l'en-tête KNXnet/IP (6 octets, toujours identique)
+
+```text
+offset  octets   champ
+──────  ───────  ─────────────────────────────────────────────────────
+0       06       longueur de l'en-tête : 6 octets (champ auto-descriptif)
+1       10       version du protocole : 0x10 = version 1.0 (nibbles 1 et 0)
+2-3     xx xx    type de service (16 bits) : octet haut = famille, octet bas = service
+4-5     xx xx    longueur totale de la trame, en-tête compris (16 bits, big-endian)
+```
+
+Familles de services (octet haut du type de service) : `02 xx` = **core**
+(découverte, description, connexion), `03 xx` = gestion des appareils,
+`04 xx` = tunneling (transport du bus), `05 xx` = routage. Exemples :
+`02 01` SEARCH_REQUEST, `02 03` DESCRIPTION_REQUEST, `02 05` CONNECT_REQUEST,
+`04 20` TUNNELING_REQUEST.
 
 | Service | Code | Rôle |
 | --- | --- | --- |

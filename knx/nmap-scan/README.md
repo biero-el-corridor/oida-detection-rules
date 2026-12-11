@@ -13,13 +13,21 @@ sudo ip route del 224.0.23.12/32 dev lo
 ```
 
 Les deux scripts fabriquent leur requête avec la même fonction utilitaire (`knx.query()`
-dans `knx.lua`), qui produit toujours une trame KNXnet/IP de **14 octets** :
+dans `knx.lua`), qui produit toujours une trame KNXnet/IP de **14 octets**.
+Anatomie de l'en-tête KNXnet/IP (6 octets, identique à toute trame KNXnet/IP) :
 
 ```text
-06 10 <service:2> 00 0E 08 01 <ip src:4> <port src:2>
-                       │  │  └── HPAI : longueur 8, protocole hote 0x01 (UDP)
-                       │  └── longueur totale 0x000E
-                       └── type de service
+offset  octets        champ
+──────  ─────────────  ──────────────────────────────────────────────
+0       06            longueur de l'en-tête : 6 octets
+1       10            version du protocole : 0x10 = version 1.0
+2-3     <service:2>   type de service 16 bits : octet haut = famille (02 = core),
+                      octet bas = service (01 = SEARCH_REQUEST, 03 = DESCRIPTION_REQUEST)
+4-5     00 0E         longueur totale : 14 octets (taille fixe de la spec pour ces requêtes)
+6       08            longueur de la structure HPAI : 8 octets
+7       01            protocole hôte de la HPAI : 0x01 = UDP
+8-11    <ip src:4>    adresse IP du client inscrite dans la HPAI
+12-13   <port src:2>  port du client inscrit dans la HPAI
 ```
 
 La capture de référence : `nmap_knx_nse.pcapng` (4 paquets, sur `lo`,
