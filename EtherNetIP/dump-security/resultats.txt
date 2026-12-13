@@ -1,0 +1,54 @@
+Suricata 8.0.8 RELEASE, parseur ENIP activé, rejeu hors ligne (--runmode single -k none).
+10 règles chargées, 0 erreur, 0 règle ignorée sur chacune des huit captures.
+
+pcap/oida_enip_dump_security_cpppo.pcap - 5 alertes :
+9999801
+9999802
+9999803
+9999809
+9999804
+
+pcap/oida_enip_dump_security_opener.pcap - 5 alertes :
+9999801
+9999802
+9999803
+9999809
+9999804
+
+pcap/oida_enip_dump_security_cert.pcap - 6 alertes :
+9999801
+9999802
+9999803
+9999810
+9999809
+9999804
+
+pcap/temoin_check_security_only.pcap - 2 alertes :
+9999801
+9999802
+
+pcap/temoin_ordre_inverse_bacd.pcap - 4 alertes :
+9999802
+9999801
+9999803
+9999804
+
+pcap/temoin_full_enum_nocheck.pcap - 8 alertes :
+9999801 (x2)
+9999802 (x2)
+9999803 (x2)
+9999804 (x2)
+
+pcap/oida_enip_dump_security_client.pcapng - 5 alertes :
+9999801
+9999802
+9999803
+9999809
+9999804
+
+pcap/oida_enip_dump_security_serveur.pcapng - 5 alertes :
+9999801
+9999802
+9999803
+9999809
+9999804
