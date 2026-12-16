@@ -82,7 +82,18 @@ OIDA est construit sur pyads : `pyads.open_port()`, `pyads.set_local_address()` 
 | Port AMS source | 30001 (6 captures sur 6) | 30000 | indice faible. Explication probable, non vérifiée dans le code de la bibliothèque : l'`open_port()` explicite d'OIDA prend 30000, la connexion prend le suivant. Un script pyads qui fait le même appel a aussi 30001, et OIDA sous Windows passerait par le routeur TwinCAT avec d'autres ports |
 | NetId AMS | source = IP source + `.1.1`, cible = IP cible + `.1.1`, sauf `--local-netid` / `--ams-netid` (`scanner.py`, lignes 130 à 149) | choisi par l'utilisateur | Suricata ne sait pas comparer un octet des données à l'adresse IP du paquet sans script Lua, désactivé par défaut. Et un poste TwinCAT a souvent un NetId en IP + `.1.1` lui aussi |
 | InvokeId 1, 2, 3 sur une connexion neuve | oui | oui | compteur de la bibliothèque ADS, le même pour tout client neuf |
-| Vitesse | 0,8 ms entre ReadDeviceInfo et WriteControl, 2 ms en tout | idem en script | dépend du réseau et de la machine ; Suricata n'a pas de mesure de délai entre deux paquets. Indice pour l'analyste (table plus haut) |
+| Vitesse | WriteControl 1,5 ms après l'ouverture de la connexion | 1,0 ms en script | mesurable (voir ci-dessous), mais ne sépare pas OIDA d'un script pyads : les deux sont en millisecondes. Elle sépare en revanche un outil qui ouvre une connexion pour arrêter tout de suite d'un poste d'ingénierie dont la connexion reste ouverte |
+
+**Mesurer le délai avec Suricata.** Deux méthodes, testées sous Suricata 8.0.3 sur `pcap/oida_ads_set_state_stop.pcap`, `variants/pyads_recon_stop.pcap` et une copie de la capture OIDA où le WriteControl arrive 5 s après l'ouverture (`editcap` + `mergecap`) :
+
+| Méthode | Précision | OIDA | pyads | OIDA ralenti (5 s) |
+|---------|-----------|------|-------|--------------------|
+| `flow.age:<1;` (âge de la connexion, mot-clé natif de Suricata 8) | la seconde | `< 1` | `< 1` | `>= 1` |
+| script Lua : horodatage du paquet moins début de la connexion (`p:timestamp()`, `f:timestamps()`) | la microseconde | 1,5 ms | 1,0 ms | 5 001,5 ms |
+
+`threshold` et `detection_filter` comptent des alertes par fenêtre de secondes ; ils ne mesurent pas un délai entre deux paquets. Les règles Lua demandent que Suricata ait été compilé avec Lua et que `security.lua.allow-rules` ne soit pas désactivé. Zeek (déjà utilisé pour Modbus dans ce dépôt) mesure aussi ce délai avec `network_time()`, non testé ici.
+
+Pas ajouté aux règles pour l'instant : le délai ne distingue pas OIDA de pyads. Il pourrait servir à séparer « connexion neuve puis arrêt immédiat » d'un poste TwinCAT XAE qui garde sa connexion ouverte, mais nous n'avons pas de capture XAE pour fixer le seuil.
 
 Conclusion : le meilleur signe d'OIDA reste la séquence identification → lecture d'état → ordre dans une seule connexion (9999929). Elle signale aussi un script pyads qui fait la même chose, et c'est voulu : le comportement est dangereux quel que soit l'outil.
 
