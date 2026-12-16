@@ -11,7 +11,7 @@ Points clés :
 - La remise en RUN n'alerte pas : c'est un redémarrage normal.
 
 Dossiers :
-- `set-state` : règles Suricata, captures (attaque dans `pcap/`, bénin dans `legit/`, autres clients dans `variants/`), preuves, lab de capture. `make test-ads` rejoue tout.
+- `set-state` : règles Suricata, captures (attaque dans `pcap/`, bénin dans `legit/`, autres clients dans `variants/`), captures d'écran (`img/`), preuves, lab de capture. `make test-ads` rejoue tout.
 - `siem` : règles Wazuh.
 - `mitre` : mapping ATT&CK ICS, T0858, T0816, T0881 et T0888.
 

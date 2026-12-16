@@ -108,6 +108,20 @@ Conclusion : le meilleur signe d'OIDA reste la séquence identification → lect
 | Empreinte TCP (options SYN, fenêtre) | le système d'exploitation du poste source | elle désigne Linux, pas OIDA, et nos captures en loopback ne sont pas représentatives d'un vrai réseau |
 | Secure ADS (TLS, port 8016) | — | trafic chiffré, rien à voir sans déchiffrement |
 
+## En images
+
+L'attaque : OIDA 1.0.6 lit l'automate simulé (état RUN), l'arrête, puis le relit (état STOP).
+
+![oida ads --set-state STOP](img/oida_ads_set_state_stop.png)
+
+La détection : Suricata 8.0.3 sur la capture de cette attaque. Les lignes `W:` sont des avertissements de l'installation Suricata de test, sans lien avec les règles. L'horodatage et la classification sont retirés des alertes pour la lisibilité.
+
+![Suricata sur oida_ads_set_state_stop.pcap](img/suricata_ads_set_state_stop.png)
+
+Le test complet : `make test-ads` rejoue les 14 captures et vérifie les SIDs obtenus.
+
+![make test-ads](img/make_test_ads.png)
+
 ## Captures
 
 Toutes faites en loopback (`tcpdump -i lo`) contre le serveur ADS simulé [`lab/ads_mock.py`](lab/ads_mock.py), port 48898, un serveur neuf (automate en RUN) par capture. Les règles ne regardent que l'en-tête AMS et les champs ADS standard, pas le contenu propre au simulateur.
