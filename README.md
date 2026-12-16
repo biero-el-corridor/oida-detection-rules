@@ -211,6 +211,7 @@ Conventions:
 ├── README.md
 ├── Makefile                              # `make rules`, `make test`
 ├── oida_detection.rules                  # generated global rule set (34 rules)
+├── siem/wazuh/                           # bonus SIEM : décodeur + règles Wazuh/OpenSearch pour les SIDs KNX
 ├── knx/
 │   ├── README.md                         # OIDA KNX capability map
 │   ├── oida-gateway-scan-tcp/

@@ -1,0 +1,7 @@
+<!-- Decodeur Wazuh pour les alertes Suricata (eve.json, une alerte JSON par ligne).
+     A installer dans /var/ossec/etc/decoders/knx_suricata_decoder.xml
+     Les champs JSON sont aplatis avec des points : alert.signature_id, src_ip, ... -->
+<decoder name="suricata-json">
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+  <use_own_name>true</use_own_name>
+</decoder>
