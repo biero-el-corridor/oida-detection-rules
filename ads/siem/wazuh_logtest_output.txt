@@ -1,34 +1,58 @@
-Wazuh 4.12.0 (image docker wazuh/wazuh-manager), eve.json produit par Suricata 8.0.3 sur set-state.pcap
+Wazuh 4.12.0 (image docker wazuh/wazuh-manager:4.12.0), eve.json produit par Suricata 8.0.3
+sur pcap/oida_ads_set_state_stop.pcap et variants/shutdown.pcap
 
 $ grep '"signature_id":9999929' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
 **Phase 2: Completed decoding.
 	name: 'json'
-	alert.signature: 'ADS - Identification du PLC puis arret accepte (ReadDeviceInfo + ReadState + WriteControl)'
+	alert.gid: '1'
+	alert.metadata.mitre_technique_id: '['T0881', 'T0816', 'T0858', 'T0888']'
+	alert.signature: 'ADS PLC identified then stopped in one connection (ReadDeviceInfo + ReadState + WriteControl accepted, OIDA --set-state sequence)'
 	alert.signature_id: '9999929'
+	flow_id: '1253828304276914.000000'
 **Phase 3: Completed filtering (rules).
 	id: '100210'
 	level: '13'
 	description: 'ADS : identification puis arret accepte de l'automate (sequence d'OIDA set-state)'
 **Alert to be generated.
 
+$ grep '"signature_id":9999928' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
+**Phase 2: Completed decoding.
+	name: 'json'
+	alert.gid: '1'
+	alert.metadata.mitre_technique_id: '['T0881', 'T0816', 'T0858']'
+	alert.signature: 'ADS WriteControl stop accepted by the PLC (request + OK response)'
+	alert.signature_id: '9999928'
+	flow_id: '1253828304276914.000000'
+**Phase 3: Completed filtering (rules).
+	id: '100212'
+	level: '12'
+	description: 'ADS : arret accepte par l'automate Beckhoff (WriteControl confirme)'
+**Alert to be generated.
+
 $ grep '"signature_id":9999923' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
 **Phase 2: Completed decoding.
 	name: 'json'
-	alert.signature: 'ADS - WriteControl vers un etat autre que RUN (STOP, RESET, CONFIG...)'
+	alert.gid: '1'
+	alert.metadata.mitre_technique_id: '['T0858']'
+	alert.signature: 'ADS WriteControl STOP request (PLC stop)'
 	alert.signature_id: '9999923'
+	flow_id: '1253828304276914.000000'
 **Phase 3: Completed filtering (rules).
 	id: '100211'
 	level: '10'
-	description: 'ADS : ordre d'arret d'automate Beckhoff (WriteControl)'
+	description: 'ADS : ordre d'arret d'automate Beckhoff envoye : ADS WriteControl STOP request (PLC stop)'
 **Alert to be generated.
 
-$ grep '"signature_id":9999924' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
+$ grep '"signature_id":9999926' eve.json | head -1 | /var/ossec/bin/wazuh-logtest
 **Phase 2: Completed decoding.
 	name: 'json'
-	alert.signature: 'ADS - WriteControl d'arret accepte par le PLC'
-	alert.signature_id: '9999924'
+	alert.gid: '1'
+	alert.metadata.mitre_technique_id: '['T0858']'
+	alert.signature: 'ADS WriteControl request to another non-RUN state (SHUTDOWN, IDLE, INVALID...)'
+	alert.signature_id: '9999926'
+	flow_id: '1923823800394025.000000'
 **Phase 3: Completed filtering (rules).
 	id: '100211'
 	level: '10'
-	description: 'ADS : ordre d'arret d'automate Beckhoff (WriteControl)'
+	description: 'ADS : ordre d'arret d'automate Beckhoff envoye : ADS WriteControl request to another non-RUN state (SHUTDOWN, IDLE, INVALID...)'
 **Alert to be generated.

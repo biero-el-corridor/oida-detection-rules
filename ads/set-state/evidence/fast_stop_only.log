@@ -1,0 +1,2 @@
+12/16/2026-16:56:50.467149  [**] [1:9999923:3] ADS WriteControl STOP request (PLC stop) [**] [Classification: Attempted Denial of Service] [Priority: 2] {TCP} 127.0.0.1:54754 -> 127.0.0.1:48898
+12/16/2026-16:56:50.467807  [**] [1:9999928:1] ADS WriteControl stop accepted by the PLC (request + OK response) [**] [Classification: Attempted Denial of Service] [Priority: 1] {TCP} 127.0.0.1:48898 -> 127.0.0.1:54754

@@ -6,12 +6,13 @@ ADS (Automation Device Specification) est le protocole des automates Beckhoff Tw
 
 Points clés :
 - Suricata n'a pas de module ADS : les règles comparent les octets de l'en-tête AMS à une position fixe.
-- L'ordre d'arrêt et son acceptation sont détectés quel que soit le client (OIDA, pyads, TwinCAT XAE). La corrélation 9999929 ajoute l'identification préalable de l'automate, la séquence d'OIDA.
+- Un SID par état demandé : STOP (9999923), RESET (9999924), CONFIG/RECONFIG (9999925), tout autre état hors RUN (9999926). Priorité 2 : ordre envoyé.
+- L'acceptation par l'automate, corrélée à la requête, est en priorité 1 (9999928), quel que soit le client. 9999929 ajoute l'identification préalable de l'automate, la séquence d'OIDA.
 - La remise en RUN n'alerte pas : c'est un redémarrage normal.
 
 Dossiers :
-- `set-state` : règles Suricata, captures, tests.
+- `set-state` : règles Suricata, captures (attaque dans `pcap/`, bénin dans `legit/`, autres clients dans `variants/`), preuves, lab de capture. `make test-ads` rejoue tout.
 - `siem` : règles Wazuh.
-- `mitre` : mapping ATT&CK ICS, T0816 et T0881.
+- `mitre` : mapping ATT&CK ICS, T0858, T0816, T0881 et T0888.
 
-Limites assumées : un arrêt de maintenance déclenche aussi les alertes de priorité 2, et un client forgé à la main peut contourner les règles. Détail dans `set-state/README.md`.
+Limites assumées : un arrêt de maintenance déclenche aussi les alertes, et un client forgé à la main peut contourner les règles. Détail dans `set-state/README.md`.

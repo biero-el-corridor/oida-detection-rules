@@ -1,0 +1,14 @@
+pcap/oida_ads_set_state_config.pcap: 9999925 9999928 9999929
+pcap/oida_ads_set_state_reconfig.pcap: 9999925 9999928 9999929
+pcap/oida_ads_set_state_reset.pcap: 9999924 9999928 9999929
+pcap/oida_ads_set_state_stop.pcap: 9999923 9999928 9999929
+legit/oida_ads_device_info.pcap:
+legit/oida_ads_set_state_run.pcap:
+legit/pyads_supervision.pcap:
+legit/run_only.pcap:
+variants/invalid_refused.pcap: 9999926
+variants/pyads_recon_stop.pcap: 9999923 9999928 9999929
+variants/shutdown.pcap: 9999926 9999928 9999929
+variants/stop_nodata.pcap: 9999923 9999928 9999929
+variants/stop_only.pcap: 9999923 9999928
+variants/stop_then_run.pcap: 9999923 9999928 9999929

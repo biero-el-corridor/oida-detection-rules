@@ -1,0 +1,3 @@
+12/16/2026-16:56:35.379646  [**] [1:9999925:2] ADS WriteControl CONFIG/RECONFIG request (TwinCAT system to config mode) [**] [Classification: Attempted Denial of Service] [Priority: 2] {TCP} 127.0.0.1:45866 -> 127.0.0.1:48898
+12/16/2026-16:56:35.379718  [**] [1:9999928:1] ADS WriteControl stop accepted by the PLC (request + OK response) [**] [Classification: Attempted Denial of Service] [Priority: 1] {TCP} 127.0.0.1:48898 -> 127.0.0.1:45866
+12/16/2026-16:56:35.379718  [**] [1:9999929:3] ADS PLC identified then stopped in one connection (ReadDeviceInfo + ReadState + WriteControl accepted, OIDA --set-state sequence) [**] [Classification: Attempted Denial of Service] [Priority: 1] {TCP} 127.0.0.1:48898 -> 127.0.0.1:45866
