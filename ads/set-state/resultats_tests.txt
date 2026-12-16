@@ -1,0 +1,35 @@
+Suricata 8.0.3 et 7.0.17 (resultats identiques), OIDA 1.0.6, pyads 3.6.0
+Captures regenerees par lab/capture.sh contre lab/ads_mock.py, un serveur neuf par capture.
+Commande : make test-ads (Suricata 8.0.3), meme boucle sous jasonish/suricata:7.0 (7.0.17).
+fast.log de chaque rejeu : evidence/fast_<capture>.log
+
+Attaque, pcap/ (oida ads 127.0.0.1 --set-state <ETAT> --confirm, une connexion) :
+  oida_ads_set_state_stop.pcap      9999923 x1  9999928 x1  9999929 x1
+  oida_ads_set_state_reset.pcap     9999924 x1  9999928 x1  9999929 x1
+  oida_ads_set_state_config.pcap    9999925 x1  9999928 x1  9999929 x1
+  oida_ads_set_state_reconfig.pcap  9999925 x1  9999928 x1  9999929 x1
+
+Benin, legit/ :
+  oida_ads_device_info.pcap         (aucune alerte)   oida ads -i
+  oida_ads_set_state_run.pcap       (aucune alerte)   oida ads --set-state RUN --confirm
+  pyads_supervision.pcap            (aucune alerte)   10 ReadState puis WriteControl RUN
+  run_only.pcap                     (aucune alerte)   identification puis WriteControl RUN
+
+Variantes, variants/ :
+  pyads_recon_stop.pcap             9999923 x1  9999928 x1  9999929 x1
+  stop_then_run.pcap                9999923 x1  9999928 x1  9999929 x1   (la remise en RUN n'alerte pas, SID 9999927)
+  stop_only.pcap                    9999923 x1  9999928 x1               (pas d'identification : pas de 9999929)
+  stop_nodata.pcap                  9999923 x1  9999928 x1  9999929 x1
+  shutdown.pcap                     9999926 x1  9999928 x1  9999929 x1
+  invalid_refused.pcap              9999926 x1                           (erreur 0x712 : pas d'arret confirme)
+
+Ablation sur pcap/oida_ads_set_state_stop.pcap (editcap, requete retiree) :
+  sans ReadDeviceInfo (trame 4)  : 9999923  9999928
+  sans ReadState (trame 8)       : 9999923  9999928
+  sans WriteControl (trame 10)   : (aucune alerte)
+
+Segmentation TCP (premiere version des regles, captures non incluses) :
+  plusieurs messages AMS dans un segment, ou un message coupe en deux : aucune alerte (limite, voir README)
+
+Autre commande ADS (capture non incluse, 2 ReadDeviceInfo, 2 ReadState, 562 Read/Write/ReadWrite) :
+  oida ads -e (enumerate-symbols) : (aucune alerte)

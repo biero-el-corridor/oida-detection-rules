@@ -1,0 +1,1 @@
+12/16/2026-16:56:56.842017  [**] [1:9999926:1] ADS WriteControl request to another non-RUN state (SHUTDOWN, IDLE, INVALID...) [**] [Classification: Attempted Denial of Service] [Priority: 2] {TCP} 127.0.0.1:44760 -> 127.0.0.1:48898

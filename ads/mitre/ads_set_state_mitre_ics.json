@@ -1,0 +1,38 @@
+{
+  "name": "Arret d'automate Beckhoff ADS",
+  "versions": { "attack": "20", "navigator": "5.1.0", "layer": "4.5" },
+  "domain": "ics-attack",
+  "description": "oida ads --set-state : techniques ICS couvertes par les regles Suricata ADS (SID 9999921-9999929)",
+  "techniques": [
+    {
+      "techniqueID": "T0858",
+      "tactic": "execution",
+      "color": "#e60d0d",
+      "comment": "SID 9999923-9999926 : WriteControl vers STOP, RESET, CONFIG/RECONFIG ou un autre etat hors RUN. SID 9999928 : accepte par le PLC."
+    },
+    {
+      "techniqueID": "T0858",
+      "tactic": "evasion",
+      "color": "#e60d0d",
+      "comment": "SID 9999923-9999926 : changement du mode de fonctionnement du PLC par WriteControl."
+    },
+    {
+      "techniqueID": "T0816",
+      "tactic": "inhibit-response-function",
+      "color": "#e60d0d",
+      "comment": "SID 9999928 : arret accepte par le PLC. SID 9999929 : precede d'une identification du PLC (sequence d'OIDA)."
+    },
+    {
+      "techniqueID": "T0881",
+      "tactic": "inhibit-response-function",
+      "color": "#e60d0d",
+      "comment": "SID 9999928 / 9999929 : runtime PLC arrete, la logique ne s'execute plus."
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "color": "#f2a33a",
+      "comment": "SID 9999921 / 9999922 (sans alerte) : ReadDeviceInfo et ReadState, utilises par la correlation 9999929."
+    }
+  ]
+}
