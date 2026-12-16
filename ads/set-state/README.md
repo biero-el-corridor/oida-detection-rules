@@ -19,7 +19,7 @@ Référence : OIDA 1.0.6 (`oida-ics`), client pyads, ADS sur TCP/48898.
 
 OIDA n'accepte que ces cinq états : `state_map` de `_set_state()` dans `oida/protocols/ads/cli_runner.py` (1.0.6). Il appelle `write_control(état, 0, 0, c_byte)` : DeviceState 0 et un octet de données à 0, comme pyads. 9999926 couvre les autres clients : un SHUTDOWN arrête aussi l'automate.
 
-Effet sur un TwinCAT : STOP arrête le programme de l'automate, RESET réinitialise le runtime, CONFIG et RECONFIG font passer tout le système TwinCAT en mode configuration, ce qui arrête tous les runtimes, pas un seul.
+Effet sur un TwinCAT : STOP arrête le programme de l'automate, RESET réinitialise le runtime. CONFIG et RECONFIG servent normalement à faire passer tout le système TwinCAT en mode configuration, ce qui arrête tous les runtimes ; cet ordre est adressé au service système (port AMS 10000, `PORT_SYSTEMSERVICE` dans pyads). OIDA, lui, l'envoie au port du runtime PLC (851 par défaut) : l'effet sur un vrai TwinCAT n'est pas vérifié (voir « Pistes non analysées »).
 
 ## Règles
 
@@ -65,7 +65,37 @@ Indices pour l'analyste, non utilisés par les règles :
 | Moment | n'importe quand | fenêtre de maintenance, ticket de changement |
 | Port AMS source | 30001 sur les 6 captures OIDA (pyads sous Linux : 30000) | TwinCAT XAE sous Windows : port attribué par le routeur TwinCAT, hors plage 30000 (non vérifié sur un vrai poste) |
 
-**Empreinte propre à OIDA : quasi nulle.** OIDA est construit sur pyads (`pyads.open_port()` puis `pyads.Connection`, `oida/protocols/ads/scanner.py`). Ses requêtes ReadDeviceInfo, ReadState et WriteControl sont identiques octet pour octet à celles de pyads (`variants/pyads_recon_stop.pcap`), sauf le port AMS source : 30001 au lieu de 30000. Explication probable, non vérifiée dans le code de la bibliothèque : l'`open_port()` explicite d'OIDA prend le port 30000 de la bibliothèque ADS de Beckhoff, et la connexion prend le suivant. C'est un indice faible : un script pyads qui fait le même appel a le même port, et OIDA sous Windows passerait par le routeur TwinCAT. Il n'est donc pas utilisé dans les règles.
+## Empreintes étudiées
+
+### 1. Les états ADS : traité, un SID par état
+
+C'est la piste proposée en revue. Chaque valeur de `ADSSTATE` a sa règle (table « États ADS » plus haut) : l'alerte dit quel état a été demandé, et un état qu'OIDA n'envoie pas (SHUTDOWN, IDLE…) tombe dans 9999926 au lieu de passer inaperçu.
+
+### 2. Analysé, pas retenu pour une règle
+
+OIDA est construit sur pyads : `pyads.open_port()`, `pyads.set_local_address()` puis `pyads.Connection` (`oida/protocols/ads/scanner.py`, lignes 182 à 187). Il hérite donc du format des requêtes de pyads. Comparaison de `pcap/oida_ads_set_state_stop.pcap` avec `variants/pyads_recon_stop.pcap` :
+
+| Indice | OIDA | pyads | Pourquoi pas de règle |
+|--------|------|-------|-----------------------|
+| Contenu des requêtes ReadDeviceInfo, ReadState, WriteControl | identique octet pour octet à pyads, sauf le port source | — | rien ne distingue OIDA |
+| WriteControl : DeviceState 0, 1 octet de données à 0 | oui (`write_control(état, 0, 0, c_byte)`) | oui, avec les mêmes arguments | mêmes octets que pyads ; `variants/stop_nodata.pcap` montre qu'un autre client peut envoyer 0 octet, donc la règle ne doit pas en dépendre |
+| Port AMS source | 30001 (6 captures sur 6) | 30000 | indice faible. Explication probable, non vérifiée dans le code de la bibliothèque : l'`open_port()` explicite d'OIDA prend 30000, la connexion prend le suivant. Un script pyads qui fait le même appel a aussi 30001, et OIDA sous Windows passerait par le routeur TwinCAT avec d'autres ports |
+| NetId AMS | source = IP source + `.1.1`, cible = IP cible + `.1.1`, sauf `--local-netid` / `--ams-netid` (`scanner.py`, lignes 130 à 149) | choisi par l'utilisateur | Suricata ne sait pas comparer un octet des données à l'adresse IP du paquet sans script Lua, désactivé par défaut. Et un poste TwinCAT a souvent un NetId en IP + `.1.1` lui aussi |
+| InvokeId 1, 2, 3 sur une connexion neuve | oui | oui | compteur de la bibliothèque ADS, le même pour tout client neuf |
+| Vitesse | 0,8 ms entre ReadDeviceInfo et WriteControl, 2 ms en tout | idem en script | dépend du réseau et de la machine ; Suricata n'a pas de mesure de délai entre deux paquets. Indice pour l'analyste (table plus haut) |
+
+Conclusion : le meilleur signe d'OIDA reste la séquence identification → lecture d'état → ordre dans une seule connexion (9999929). Elle signale aussi un script pyads qui fait la même chose, et c'est voulu : le comportement est dangereux quel que soit l'outil.
+
+### 3. Pistes non analysées, et pourquoi
+
+| Piste | Ce qu'elle détecterait | Pourquoi pas dans cette PR |
+|-------|------------------------|----------------------------|
+| Arrêt de plusieurs automates en rafale | `oida ads <plage> --set-state STOP` arrête plusieurs automates en parallèle depuis une seule source. Règle possible : `threshold` sur 9999928, par exemple 2 arrêts en 10 s depuis la même IP | le lab n'a qu'un automate simulé ; il faut plusieurs serveurs pour capturer le comportement réel avant de fixer un seuil |
+| CONFIG / RECONFIG envoyé au port 851 | un changement de mode TwinCAT normal vise le service système (port AMS 10000) ; OIDA vise le runtime PLC (851). Ce serait un signe d'outil, octets 12..13 de l'en-tête | notre serveur simulé accepte tout. Il faut un vrai TwinCAT pour savoir si le runtime refuse ou exécute cet ordre, et ce qu'envoie TwinCAT XAE |
+| Ordre vers l'état où l'automate est déjà | OIDA envoie STOP même si ReadState a répondu STOP ; un opérateur ne le fait pas | il faudrait un marqueur par état lu et par état demandé, donc une vingtaine de règles pour un cas rare et un indice faible |
+| Étapes avant l'arrêt | découverte UDP 48899 (`--udp-discovery`), ajout de route (`--add-route`), énumération (`oida ads -e`) | ce sont d'autres commandes OIDA, à traiter dans leurs propres dossiers |
+| Empreinte TCP (options SYN, fenêtre) | le système d'exploitation du poste source | elle désigne Linux, pas OIDA, et nos captures en loopback ne sont pas représentatives d'un vrai réseau |
+| Secure ADS (TLS, port 8016) | — | trafic chiffré, rien à voir sans déchiffrement |
 
 ## Captures
 
