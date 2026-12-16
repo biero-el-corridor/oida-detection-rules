@@ -627,12 +627,12 @@ alert enip any any -> any any (\
 # ------------------------------------------------------------------------------
 
 alert enip any any -> any any (\
-    msg:"OIDA EtherNet/IP discovery fingerprint (pycomm3 session + ListIdentity burst + ListServices)"; \
+    msg:"ENIP discovery sequence (pycomm3 session + ListIdentity burst + ListServices)"; \
     flow:to_server; \
     enip_command:4; \
     xbits:isset,enip_pycomm3,track ip_pair; \
     xbits:isset,enip_listidentity_burst,track ip_pair; \
     classtype:attempted-recon; \
     priority:1; \
-    sid:9999997; rev:1; \
+    sid:9999997; rev:2; \
 )
