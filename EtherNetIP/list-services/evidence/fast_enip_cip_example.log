@@ -1,0 +1,1 @@
+03/31/2015-13:41:35.130136  [**] [1:9999992:1] ENIP ListIdentity request (device discovery) [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 10.1.1.167:5262 -> 10.1.1.164:44818
