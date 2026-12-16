@@ -63,6 +63,9 @@ Indices pour l'analyste, non utilisés par les règles :
 | Cibles | `oida ads <plage> --set-state STOP` arrête plusieurs automates en parallèle | un automate à la fois |
 | Source | n'importe quel poste, parfois après une découverte (`--udp-discovery`, UDP 48899), un ajout de route (`--add-route`) ou une énumération (`oida ads -e`). Ces actions préalables ne sont pas détectées par ces règles. | poste d'ingénierie connu, route AMS configurée de longue date |
 | Moment | n'importe quand | fenêtre de maintenance, ticket de changement |
+| Port AMS source | 30001 sur les 6 captures OIDA (pyads sous Linux : 30000) | TwinCAT XAE sous Windows : port attribué par le routeur TwinCAT, hors plage 30000 (non vérifié sur un vrai poste) |
+
+**Empreinte propre à OIDA : quasi nulle.** OIDA est construit sur pyads (`pyads.open_port()` puis `pyads.Connection`, `oida/protocols/ads/scanner.py`). Ses requêtes ReadDeviceInfo, ReadState et WriteControl sont identiques octet pour octet à celles de pyads (`variants/pyads_recon_stop.pcap`), sauf le port AMS source : 30001 au lieu de 30000. Explication probable, non vérifiée dans le code de la bibliothèque : l'`open_port()` explicite d'OIDA prend le port 30000 de la bibliothèque ADS de Beckhoff, et la connexion prend le suivant. C'est un indice faible : un script pyads qui fait le même appel a le même port, et OIDA sous Windows passerait par le routeur TwinCAT. Il n'est donc pas utilisé dans les règles.
 
 ## Captures
 
