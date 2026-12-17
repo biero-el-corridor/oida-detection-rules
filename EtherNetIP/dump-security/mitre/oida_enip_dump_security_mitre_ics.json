@@ -1,0 +1,46 @@
+{
+  "name": "OIDA EtherNet/IP - dump-security",
+  "versions": {
+    "attack": "17",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Suricata coverage of remote CIP Security object inspection observed with OIDA --dump-security.",
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "showID": true,
+    "showName": true
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "score": 100,
+      "color": "#e60d0d",
+      "comment": "SIDs 9999801-9999804 report individual reads. SIDs 9999805-9999808 update state without alerting. SID 9999809 correlates A -> B -> C -> D on one TCP flow. SID 9999810 reports a certificate read request after the CN read.",
+      "enabled": true,
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#e60d0d"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    {
+      "label": "CIP Security inspection covered by Suricata",
+      "color": "#e60d0d"
+    }
+  ],
+  "metadata": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#205b8f",
+  "selectTechniquesAcrossTactics": true
+}
