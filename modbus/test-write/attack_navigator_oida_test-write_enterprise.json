@@ -1,0 +1,126 @@
+{
+  "name": "OIDA Modbus --test-write (Enterprise - compl. ICS, SID 9999990-9999995)",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Mapping MITRE ATT&CK Enterprise (complementaire au layer ICS, qui reste le cadre de reference) des comportements reseau d'OIDA (oida modbus <IP> --test-write / -R coil) et des regles Suricata SID 9999990-9999995. Le modele Enterprise decrit mal le controle de process OT : seules les techniques reellement applicables sont retenues.",
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false,
+    "expandedSubtechniques": "annotated"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1046",
+      "tactic": "discovery",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Enumeration active des points Modbus accessibles en ecriture sur une plage d'adresses (service applicatif port 502). Detecte par SID 9999992 (correlation reg+coil), 9999994 (read-then-write) et 9999995 (rafale).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999992, 9999994, 9999995"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03, FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T1565.001",
+      "tactic": "impact",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "Ecriture directe de valeurs dans l'automate (FC06 Write Single Register / FC05 Write Single Coil) = manipulation de donnees stockees sur la cible. Detecte par SID 9999990 (FC06), 9999991 (FC05), 9999992 (correlation CRITICAL).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999990, 9999991, 9999992"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T1041",
+      "tactic": "exfiltration",
+      "score": 1,
+      "color": "#3498db",
+      "comment": "Note : la phase de lecture (FC03/FC01) + Report Server ID (FC17) collecte l'etat et l'identite de l'automate sur le meme canal Modbus. Mapping faible, fourni pour completude ; le cadre ICS (T0801/T0888) est plus adapte.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Statut",
+          "value": "Mapping faible (voir layer ICS)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03, FC17"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#3498db",
+      "#f39c12",
+      "#e74c3c"
+    ],
+    "minValue": 1,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "Ecriture / manipulation de donnees (Impact)",
+      "color": "#e74c3c"
+    },
+    {
+      "label": "Enumeration des points accessibles (Discovery)",
+      "color": "#f39c12"
+    },
+    {
+      "label": "Mapping faible / completude (voir layer ICS)",
+      "color": "#3498db"
+    }
+  ],
+  "metadata": [
+    {
+      "name": "Outil cible",
+      "value": "OIDA v1.0.6 (oida modbus <IP> --test-write / -R coil)"
+    },
+    {
+      "name": "Cadre de reference",
+      "value": "ATT&CK for ICS (ce layer Enterprise est complementaire)"
+    },
+    {
+      "name": "Plage SID",
+      "value": "9999990-9999995"
+    }
+  ],
+  "links": [],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": false,
+  "selectSubtechniquesWithParent": false,
+  "selectVisibleTechniques": false
+}

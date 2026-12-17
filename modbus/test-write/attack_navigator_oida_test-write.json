@@ -1,0 +1,198 @@
+{
+  "name": "OIDA Modbus --test-write (Detection Suricata SID 9999990-9999995)",
+  "versions": {
+    "attack": "16",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Couverture MITRE ATT&CK for ICS des comportements reseau d'OIDA (oida modbus <IP> --test-write / -R coil) et des 6 regles Suricata associees (SID 9999990-9999995).",
+  "filters": {
+    "platforms": [
+      "None",
+      "Field Controller/RTU/PLC/IED",
+      "Control Server",
+      "Data Historian",
+      "Engineering Workstation",
+      "Human-Machine Interface",
+      "Input/Output Server",
+      "Safety Instrumented System/Protection Relay"
+    ]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false,
+    "expandedSubtechniques": "none"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0855",
+      "tactic": "impair-process-control",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "OIDA envoie des commandes d'ecriture Modbus non autorisees (FC06 Write Single Register, FC05 Write Single Coil) directement vers le PLC (port 502). Detecte par Suricata SID 9999990 (FC06), 9999991 (FC05), 9999992 (correlation CRITICAL registres + coils en 30s), 9999994 (write-after-read) et 9999995 (rafale >= 15 ecritures / 5s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999990, 9999991, 9999992, 9999994, 9999995"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0836",
+      "tactic": "impair-process-control",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "Sondage actif d'ecriture sur les parametres/consignes (Holding Registers 4x) et sorties binaires (Coils 0x) via --test-write (mode safe : reecriture de la valeur courante ; mode destructive : modification + restauration). Detecte par SID 9999990, 9999991, 9999992, 9999994 et 9999995.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999990, 9999991, 9999992, 9999994, 9999995"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0861",
+      "tactic": "collection",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Cartographie des adresses et points modifiables sur une plage contigue (0-10 par defaut) en combinant lecture en lot (FC03/FC01) et sondage d'ecriture (FC06/FC05). Detecte par correlation SID 9999992 (registres + coils), 9999993+9999994 (read-then-write) et 9999995 (rafale d'enumeration).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999992, 9999993, 9999994, 9999995"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03, FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0801",
+      "tactic": "collection",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Lecture initiale en lot (FC03 Read Holding Registers / FC01 Read Coils) et relecture unitaire post-ecriture pour verifier l'etat courant du PLC. Suivi par le setter silencieux SID 9999993 (modbus:access read + flowbits:noalert) afin de declencher SID 9999994 des qu'une ecriture suit.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999993 (context), 9999994"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0869",
+      "tactic": "command-and-control",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Communication directe en clair sur le protocole applicatif industriel standard Modbus/TCP (port 502, sans authentification ni chiffrement). Inspecte par le parseur applicatif natif Suricata (modbus:) sur l'ensemble des regles SID 9999990-9999995.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999990-9999995"
+        },
+        {
+          "name": "Protocol",
+          "value": "Modbus/TCP (502)"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "score": 1,
+      "color": "#3498db",
+      "comment": "A chaque connexion, OIDA envoie automatiquement FC17 (Report Server ID) pour recuperer la banniere de l'automate (3 occurrences dans test-write.pcap). Observe dans la capture mais hors perimetre d'alerte directe de ces regles (dediees au sondage d'ecriture).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Statut",
+          "value": "Observe dans PCAP (hors perimetre ecriture)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC17 (Report Server ID)"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#3498db",
+      "#f39c12",
+      "#e74c3c"
+    ],
+    "minValue": 1,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "Detecte directement (ecritures PLC - Priorite 1/2)",
+      "color": "#e74c3c"
+    },
+    {
+      "label": "Detecte par correlation / contexte (read-write, rafale, Modbus)",
+      "color": "#f39c12"
+    },
+    {
+      "label": "Observe dans la capture PCAP (banniere FC17 - hors perimetre ecriture)",
+      "color": "#3498db"
+    }
+  ],
+  "metadata": [
+    {
+      "name": "Outil cible",
+      "value": "OIDA v1.0.6 (oida modbus <IP> --test-write / -R coil)"
+    },
+    {
+      "name": "IDS",
+      "value": "Suricata 8 (parseur natif modbus:)"
+    },
+    {
+      "name": "Plage SID",
+      "value": "9999990-9999995"
+    }
+  ],
+  "links": [],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": false,
+  "selectSubtechniquesWithParent": false,
+  "selectVisibleTechniques": false
+}

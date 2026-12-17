@@ -124,15 +124,53 @@ types sont **réellement** écrits. (Chargement vérifié avec `suricata -T`.)
 
 ## 5. Faux positifs & limites (honnêteté)
 
-- 9999990/9999991 alertent sur **toute** écriture Modbus : voulu en OT (les
-  écritures doivent être tracées), à **whitelister par IP source** pour les
-  maîtres/HMI légitimes.
-- 9999994 (write-after-read) : un HMI légitime lit puis écrit aussi ; c'est la
-  **volumétrie** (9999995) et le balayage des **deux types d'objets** (9999992)
-  qui distinguent OIDA.
-- Règles ciblées sur le port **502** (convention du dépôt) ; adapter `any 502`
-  si l'automate écoute ailleurs (OIDA sait viser `<IP>:5020`).
-- Dépendance assumée : le parseur Modbus doit être actif (cf. `--set` §3).
+Modbus n'étant **pas authentifié**, une écriture OIDA et une écriture légitime se
+ressemblent **sur le fil**. Plusieurs usages normaux déclenchent donc tout ou
+partie de ces règles — c'est assumé : en OT, toute écriture mérite d'être tracée,
+et ces règles sont des **signaux à corréler**, pas des verdicts.
+
+### Outils/usages légitimes qui ressemblent à `--test-write`
+
+| Usage légitime | Ce qu'il fait | Ressemblance |
+|---|---|---|
+| Client de test (Modbus Poll, QModMaster, mbpoll, pymodbus) | lit des registres puis en modifie pour tester | **forte** (même enchaînement lire→écrire) |
+| Mise en service / tests d'E/S | teste chaque sortie et consigne une par une | **très forte** (balaye coils + registres → déclenche 9999992) |
+| Envoi de recette / MES au démarrage | pousse d'un coup toutes les consignes | **forte sur le volume** (déclenche 9999995) ; souvent en FC16 |
+| Outil de config (variateur, compteur, relais) | lit une plage, change quelques valeurs, réécrit | **forte** (lit puis réécrit, mêmes valeurs) |
+| IHM / SCADA (clic opérateur) | lit en continu, écrit ponctuellement | **moyenne** (jamais en rafale) |
+| Watchdog / passerelle / redondance | écrit à rythme régulier, même adresse/source | **faible** (pas de balayage) |
+| Scanner OT actif (Tenable OT, Claroty, Nozomi) | inventorie, lit, demande l'identité | **faible** (ne devrait pas écrire) |
+
+### Ce que verrait chaque règle
+
+| Situation | Écriture reg/coil (9990/9991) | **Reg + coil même IP (9992, crit.)** | Read→write (9994) | Rafale (9995) |
+|---|:--:|:--:|:--:|:--:|
+| IHM, clic opérateur | oui | rarement | oui | non |
+| Recette en FC06 | oui | possible | oui | oui |
+| Mise en service / tests E/S | oui | **oui** | oui | oui |
+| Config d'un variateur | oui | possible | oui | oui |
+| **OIDA `--test-write`** | **oui** | **oui** | **oui** | **oui** |
+
+### Ce qui distingue *vraiment* OIDA (à exploiter en corrélation)
+
+1. **La source** : ni IHM, ni SCADA, ni poste d'ingénierie connu → critère #1, à
+   **whitelister par IP source**.
+2. **Il réécrit exactement ce qu'il vient de lire** (lit `1234`, réécrit `1234`).
+   Suricata ne compare pas les valeurs, mais **Zeek / un script sur `eve.json`** le peut.
+3. **Balayage ordonné depuis l'adresse 0**, une écriture par adresse (FC05/FC06),
+   là où un outil normal pousse tout le bloc en une requête (FC15/FC16).
+4. **Demande d'identité avant d'écrire** (FC17 en début de connexion → écritures) :
+   typique d'un outil de reconnaissance ; une IHM connaît déjà son automate.
+5. **Nouvelle connexion par commande**, enchaînées très vite (une IHM garde une
+   session ouverte).
+6. **Hors fenêtre de maintenance/mise en service** planifiée.
+
+### Limites assumées
+- Règles ciblées sur le port **502** (convention du dépôt) ; adapter `any 502` si
+  l'automate écoute ailleurs.
+- Le parseur Modbus doit être actif (cf. `--set` §3).
+- `drop` **volontairement jamais utilisé** : en OT la **disponibilité** prime, ces
+  règles sont en `alert` pur (aucune coupure de trafic).
 
 ## 6. Reproduire
 
@@ -158,3 +196,58 @@ cat out/fast.log
 
 > Capture reconstruite par proxy (octets Modbus authentiques, TCP/IP synthétisé)
 > faute de `root` ; capture `tcpdump` 100 % réelle possible avec `sudo` (port 502).
+
+## 7. Exécution réelle de l'attaque (preuve offensive)
+
+Run authentique d'OIDA v1.0.6 contre un automate émulé sur `10.10.0.5:502` :
+
+![Sortie OIDA --test-write](screenshot_oida_test-write.png)
+
+```
+oida modbus 10.10.0.5 --test-write
+  [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+  Server ID: OIDA Mock Devices-OIDA-MOCK-001-2.0.0 (Running)
+  [Test Write Access] Mode: safe (write same value)
+  Register type: holding_registers   Address range: 0-10 (11 addresses)
+  [Results] Writable: 11, Read-only: 0, Errors: 0
+  [!] Writable access - Found 11 writable holding_registers
+
+oida modbus 10.10.0.5 --test-write -R coil
+  Register type: coils                Address range: 0-10 (11 addresses)
+  [!] Writable access - Found 11 writable coils
+```
+
+On retrouve la signature détectée : bannière `FC17 Report Server ID` à la connexion,
+puis sondage d'écriture sur les 11 adresses (holding registers puis coils), en mode
+`safe` (réécriture de la valeur courante). C'est exactement ce que capture
+`test-write.pcap` et ce que lèvent les règles `§3`.
+
+> Le PNG `screenshot_oida_test-write.png` doit être **recadré** pour masquer la
+> barre de titre du terminal et l'invite (hostname / chemin `/mnt/c/Users/...`),
+> qui peuvent trahir l'identité de l'opérateur.
+
+## 8. Cartographie MITRE ATT&CK for ICS
+
+Deux layers Navigator importables (sur <https://mitre-attack.github.io/attack-navigator/>,
+*Open Existing Layer → Upload* ; rendus `.png` associés) :
+
+- **ICS (cadre de référence)** : [`attack_navigator_oida_test-write.json`](attack_navigator_oida_test-write.json)
+  → `attack_navigator_oida_test-write.png` (layer ATT&CK v16 ; à l'import le Navigator
+  propose une montée de version — dans l'ATT&CK ICS courant, **T0855** est révoquée et
+  remplacée par **T1692.001 Command Message**, les autres techniques sont inchangées)
+- **Enterprise (complément « standard »)** : [`attack_navigator_oida_test-write_enterprise.json`](attack_navigator_oida_test-write_enterprise.json)
+  → `attack_navigator_oida_test-write_enterprise.png` (layer ATT&CK v20, import direct :
+  T1046 Network Service Discovery, T1565.001 Stored Data Manipulation, T1041 Exfiltration
+  Over C2 Channel ; Enterprise modélise mal l'OT, mapping volontairement restreint)
+
+| Technique ATT&CK ICS | Tactique | Comportement OIDA | SID |
+|---|---|---|---|
+| **T0855** Unauthorized Command Message | Impair Process Control | écritures FC05/FC06 non autorisées vers le PLC | 9990-9992, 9994-9995 |
+| **T0836** Modify Parameter | Impair Process Control | sondage d'écriture sur consignes / sorties | 9990-9992, 9994-9995 |
+| **T0861** Point & Tag Identification | Collection | cartographie des adresses modifiables | 9992-9995 |
+| **T0801** Monitor Process State | Collection | lecture FC03/FC01 (état courant) | 9993→9994 |
+| **T0869** Standard Application Layer Protocol | Command & Control | Modbus/TCP en clair, port 502 | 9990-9995 |
+| **T0888** Remote System Information Discovery | Discovery | FC17 Report Server ID (bannière) | *observé* |
+
+> SID abrégés en `999X` (= `99999X`). Le mapping privilégie **ATT&CK for ICS**,
+> cadre pertinent pour une attaque protocolaire Modbus.
