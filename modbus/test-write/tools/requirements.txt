@@ -1,0 +1,2 @@
+scapy>=2.8
+oida-ics[modbus]>=1.0.6
