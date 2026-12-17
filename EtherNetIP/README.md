@@ -1,66 +1,128 @@
-# EtherNet/IP - Carte des commandes OIDA
+# EtherNet/IP — OIDA capabilities
 
-OIDA implémente l'évaluation EtherNet/IP / CIP au-dessus de `pycomm3` (et de commandes d'encapsulation brutes pour `ListIdentity`, `ListServices` et `ListInterfaces`). Le port standard d'encapsulation est `44818` en TCP et UDP ; les captures de référence utilisent TCP.
+OIDA's EtherNet/IP engine on TCP/44818. This page lists the
+`oida ethernetip` commands; the analysis of each command is in the
+subfolders.
 
-Version de référence du lab : OIDA `v1.0.6` (commit `42b72a011ebedb1aa21b02547077ef4c614fc49e`), rejeu sur le corpus fourni avec Suricata 8.0.8.
+Reference version: OIDA 1.0.6. Default port: `44818` (a port given
+in the target overrides `-p/--port`).
 
-## Contenu
+OIDA speaks EtherNet/IP in two ways:
 
-| Chemin | Contenu |
+1. **Raw ENIP commands**, built by OIDA itself
+   (`src/oida/protocols/ethernetip/mixins/enip_commands.py`):
+   `_build_enip_packet()` writes a 24-byte encapsulation header where the
+   session, status, sender context and options are all zero, and
+   `_send_enip_command()` opens a new TCP connection for each command.
+   ListIdentity and ListServices are sent this way.
+2. **A pycomm3 session** (`CIPDriver`, or `LogixDriver` for Rockwell Logix
+   controllers, loaded in `scanner.py`): `RegisterSession`, CIP requests
+   carried by `SendRRData` / `SendUnitData`, `UnRegisterSession`. pycomm3
+   fills the sender context with `_pycomm_`.
+
+A plain `oida ethernetip <target>` already opens the pycomm3 session (identity,
+CIP security check, Port objects) and two raw ListIdentity
+connections. The behaviour of `--list-services` is described in
+[`list-services/README.md`](list-services/README.md).
+The CIP Security inspection observed with `--dump-security` is described in
+[`dump-security/README.md`](dump-security/README.md).
+
+## Contents
+
+| Path | Contents |
 | --- | --- |
-| [dump-security/](dump-security/) | Empreinte de `oida ethernetip <IP> --dump-security` |
-| [README de la commande](dump-security/README.md) | Comportement observé, règles, rejeu, validation et limites |
-| [Règles Suricata](dump-security/oida_enip_dump_security.rules) | 10 règles (`9999801`-`9999810`) : 4 alertes unitaires, transitions, garde-fous, corrélation et lecture de certificat |
-| [Captures PCAP](dump-security/pcap/) | 3 captures d'inspection, 3 témoins et 2 références originales capturées côté client et serveur |
-| [Résultats](dump-security/resultats.txt) | SID déclenchés sur les huit captures fournies |
-| [MITRE ATT&CK ICS](dump-security/mitre/) | Correspondance `T0888` et couche Navigator |
+| [`list-services/`](list-services/) | fingerprint of `oida ethernetip <target> --list-services` |
+| [`list-services/README.md`](list-services/README.md) | connections, ENIP/CIP sequence, tests on 3 devices, rules, validation |
+| [`list-services/oida_enip_list_services.rules`](list-services/oida_enip_list_services.rules) | Suricata rules, SID `9999992`-`9999997` |
+| [`list-services/pcap/`](list-services/pcap/) | reference captures (OIDA mock, Conpot, OpENer) |
+| [`dump-security/`](dump-security/) | fingerprint of `oida ethernetip <target> --dump-security` |
+| [`dump-security/README.md`](dump-security/README.md) | pycomm3 session, CIP sequence, rules and validation |
+| [`dump-security/oida_enip_dump_security.rules`](dump-security/oida_enip_dump_security.rules) | Suricata rules, SID `9999801`-`9999810` |
+| [`dump-security/pcap/`](dump-security/pcap/) | reference captures and controls, including client and server views |
 
-## Commandes OIDA (`oida ethernetip --help`)
+## The commands
 
-> Note : `ListIdentity` (`0x0063`) est exécuté **automatiquement** à chaque scan sans drapeau dédié (l'option `-i` mentionnée dans certains exemples de documentation n'existe pas dans la CLI d'OIDA). De même, `--check-security` est activé par défaut.
+### Target and connection
 
-### Découverte et informations système
-
-| Option | Fonction |
-| --- | --- |
-| *(défaut)* | Connexion CIP (`LogixDriver` puis repli `CIPDriver`), `ListIdentity` et contrôle léger `--check-security` (`0x5D` et `0x5E`) |
-| `--list-services` | Envoyer `ListServices` (`0x0004`) pour lister les services d'encapsulation annoncés |
-| `--list-interfaces` | Envoyer `ListInterfaces` (`0x0064`) pour lister les interfaces réseau |
-| `-a`, `--enumerate-all` | Activer toute l'énumération (identité, services, interfaces, objets CIP, sécurité complète `--dump-security`) |
-
-### Objets CIP et topologie châssis
-
-| Option | Fonction |
-| --- | --- |
-| `-e`, `--enumerate-objects` | Énumérer les classes CIP (liste du Message Router ou sondage `0x01`-`0xFF`) |
-| `--full-enum` | Sonder toutes les classes CIP `0x01` à `0xFF` au lieu d'utiliser la liste du Message Router |
-| `--exploreclass`, `--maxclass`, `--maxattributes` | Cibler des classes CIP précises et borner le nombre de classes/attributs testés |
-| `-d`, `--deep-scan` | Analyser les objets CIP complexes (Parameter, File, Port, classes constructeur) |
-| `--discover-routes`, `--route-path`, `--slot` | Découvrir la topologie châssis ou router vers un slot fond de panier (`1/2,1/0`) |
-| `--enumerate-slot-objects`, `--read-slot-io` | Lire les objets CIP et les assemblages d'E/S par slot (requiert `--discover-routes`) |
-
-### Tags, fichiers et sécurité CIP
-
-| Option | Fonction |
-| --- | --- |
-| `--full-scan`, `--show-udts`, `--dump-tags`, `--tag-output` | Explorer et exporter la base de tags et les UDT/AOI (Rockwell Logix uniquement) |
-| `-D`, `--download-files`, `--file-output`, `--max-file-size` | Télécharger les fichiers exposés par le File Object (`0x37`) |
-| `--check-security` *(défaut)* / `--no-check-security` | Activer ou désactiver le contrôle léger CIP Security (`0x5D` et `0x5E`) |
-| `--dump-security` / `--no-dump-security` | Activer ou désactiver l'extraction complète CIP Security (`0x5D`, `0x5E`, `0x5F` + certificats, `0x61`) |
-
-### Écriture, fuzzing et commandes destructives (`--confirm` requis)
-
-| Option | Fonction |
-| --- | --- |
-| `--confirm` | Confirmer explicitement les opérations intrusives ou destructives |
-| `--write` | Tester l'accès en écriture (`Set_Attribute_Single`) sur les attributs découverts |
-| `--fuzz`, `--fuzz-iterations` | Fuzzer les attributs accessibles en écriture |
-| `--cpu-stop`, `--crash-cpu`, `--crash-ethernet`, `--reset-ethernet` | Commandes d'arrêt CPU, de réinitialisation ou de déni de service sur l'automate / la carte Ethernet |
-
-## Empreintes couvertes
-
-| Commande | Dossier | Détection |
+| Option | Role | Default |
 | --- | --- | --- |
-| `oida ethernetip <IP> --dump-security` | [dump-security/](dump-security/) | Lectures `0x5D/1/1 -> 0x5E/1/1 -> 0x5F/1/1 -> 0x61/1/1` (avec garde-fous `0x60/1/1` et `0x5F/1/6`) + téléchargement de certificat `0x5F/>0/4` |
+| target (positional) | IP, CIDR, range, hostname or file (may carry a port) | — |
+| `-p/--port` | TCP port (a port in the target takes precedence) | `44818` |
+| `--timeout` | connection timeout (s) | `2` |
 
-[Documentation EtherNet/IP d'OIDA](https://getoida.dev/protocols/ethernetip/)
+### Discovery
+
+| Option | Capability | Writes |
+| --- | --- | --- |
+| `-a/--enumerate-all` | identity, services, interfaces, objects, security | no |
+| `--list-services` | ENIP ListServices (enumeration of CIP services) | no |
+| `--list-interfaces` | ENIP ListInterfaces | no |
+| `-e/--enumerate-objects` | enumerates CIP objects (classes `0x01`-`0xFF`) | no |
+| `-d/--deep-scan` | analyses complex CIP objects (Parameter, File, Port, vendor) | no |
+| `--full-scan` | loads the tag database and UDTs (Rockwell Logix only) | no |
+| `--show-udts` | shows UDT/AOI definitions (Rockwell Logix only) | no |
+| `--enumerate-slot-objects` | CIP objects per backplane slot (requires `--discover-routes`) | no |
+| `--read-slot-io` | reads I/O assemblies per slot (requires `--discover-routes`) | no |
+| `--full-enum` | tests all classes instead of the Message Router list | no |
+| `--dump-tags` | reads all tags with their values (Rockwell Logix only) | no |
+
+### CIP options
+
+| Option | Role | Default |
+| --- | --- | --- |
+| `--maxclass` | highest CIP class to test (`0` = discovery through tags) | `0` |
+| `--exploreclass` | CIP classes to enumerate in detail | — |
+| `--maxattributes` | max number of attributes per class | `100` |
+| `--route-path` | CIP routing path for the backplane | — |
+| `--slot` | target CPU slot | `0` |
+| `--discover-routes` | chassis topology: ports, slots, routes | — |
+
+### Security
+
+| Option | Capability | Writes |
+| --- | --- | --- |
+| `--check-security` | checks CIP Security support | enabled by default |
+| `--no-check-security` | disables the CIP Security check | — |
+| `--dump-security` | CIP Security settings, certificates, Password Authenticator (`0x61`) | no |
+| `--write` | tests write access to attributes | `--confirm` |
+
+### File operations
+
+| Option | Capability | Default |
+| --- | --- | --- |
+| `-D/--download-files` | downloads files from the File object (`0x37`) | — |
+| `--file-output` | output folder | current folder |
+| `--max-file-size` | max file size (bytes) | `65536` |
+
+## Dangerous operations
+
+These options change the state of the controller or can disrupt it, and are
+refused without `--confirm`:
+
+- `--write`
+- `--fuzz` (`--fuzz-iterations`)
+- `--cpu-stop`
+- `--crash-ethernet`
+- `--reset-ethernet`
+- `--crash-cpu`
+
+## Fingerprints
+
+| Command | Subfolder | Detection |
+| --- | --- | --- |
+| `oida ethernetip <target> --list-services` | [`list-services/`](list-services/) | 6 rules: ListIdentity, ListIdentity burst, pycomm3 session, ListServices, read of the EtherNet/IP Security object, correlation `9999997` |
+| `oida ethernetip <target> --dump-security` | [`dump-security/`](dump-security/) | 10 rules: four connected CIP State reads, ordered correlation on one TCP flow (`9999809`) and a certificate read request (`9999810`) |
+
+List Services uses SID `9999992`-`9999997`.
+Dump Security uses SID `9999801`-`9999810`.
+
+## References
+
+- [`list-services/README.md`](list-services/README.md) — behaviour,
+  raw connections and pycomm3 session, tests on several devices, rules.
+- [`dump-security/README.md`](dump-security/README.md) — connected CIP reads,
+  pycomm3 exchanges, correlation, replay and limitations.
+- OIDA source code: `src/oida/protocols/ethernetip/constants.py`,
+  `mixins/discovery.py`, `mixins/enip_commands.py`, `scanner.py`.
+- Suricata ENIP/CIP keywords:
+  <https://docs.suricata.io/en/latest/rules/enip-keyword.html>.

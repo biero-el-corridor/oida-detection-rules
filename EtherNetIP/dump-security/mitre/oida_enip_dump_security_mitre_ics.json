@@ -6,7 +6,7 @@
     "layer": "4.5"
   },
   "domain": "ics-attack",
-  "description": "Couverture Suricata de l'inspection distante des objets CIP Security observée avec OIDA --dump-security (ancrage sur l'attribut 1 State + garde-fous 0x60/1/1 et 0x5F/1/6).",
+  "description": "Suricata coverage of remote CIP Security object inspection observed with OIDA --dump-security.",
   "sorting": 0,
   "layout": {
     "layout": "side",
@@ -20,7 +20,7 @@
       "tactic": "discovery",
       "score": 100,
       "color": "#e60d0d",
-      "comment": "SID 9999801 et 9999802 pour les lectures State (attr 1) communes au check et au dump (0x5D, 0x5E), 9999803 et 9999804 pour l'inspection approfondie (0x5F, 0x61), 9999805-9999808 pour les transitions et garde-fous noalert (0x5F/1/6 et reset 0x60/1/1), 9999809 pour la corrélation ordonnée A->B->C->D (P1) et 9999810 pour la requête de téléchargement de certificat 0x5F/>0/4 (P2).",
+      "comment": "SIDs 9999801-9999804 report individual reads. SIDs 9999805-9999808 update state without alerting. SID 9999809 correlates A -> B -> C -> D on one TCP flow. SID 9999810 reports a certificate read request after the CN read.",
       "enabled": true,
       "showSubtechniques": false
     }
@@ -35,7 +35,7 @@
   },
   "legendItems": [
     {
-      "label": "Inspection CIP Security couverte par les règles Suricata",
+      "label": "CIP Security inspection covered by Suricata",
       "color": "#e60d0d"
     }
   ],

@@ -1,67 +1,103 @@
-# Inspection CIP Security avec OIDA - `oida ethernetip <IP> --dump-security`
+# CIP Security inspection with OIDA - `oida ethernetip <IP> --dump-security`
 
-Réalisé par Guillaume FARHI-RIVASSEAU, Mathieu FOURNET et Romain LEFEBVRE - OCC2.
+Prepared by Guillaume F-R, Mathieu F and Romain L - OCC2.
 
-## Comportement observé
+## Observed behavior
 
-Lorsque `oida ethernetip <IP> --dump-security` est exécuté, OIDA ouvre une session CIP connectée via `pycomm3` (`RegisterSession` -> `Forward Open` -> `SendUnitData`, commande ENIP `0x0070` / `112`), puis appelle `_dump_security_settings()` (`src/oida/protocols/ethernetip/mixins/cip_security.py`).
+### CIP session through pycomm3
 
-Pour chacun des quatre objets CIP Security, OIDA envoie en début de lecture de classe une requête `Get Attribute Single` (`0x0E` / `14`) sur **l'instance `1`, attribut `1` (`State`)** :
+`_dump_security_settings()` selects the objects to read. For each read, OIDA passes the `Get Attribute Single` service (`0x0E`), class, instance and attribute to `pycomm3`. The driver manages the EtherNet/IP session and CIP connection. Identity requests sent over separate TCP connections are outside the correlation.
 
-1. **A** - Classe `0x5D` (`93`) - *CIP Security*, instance `1`, attribut `1` (émis par `--check-security` et `--dump-security`).
-2. **B** - Classe `0x5E` (`94`) - *EtherNet/IP Security*, instance `1`, attribut `1` (émis par `--check-security` et `--dump-security`).
-3. **C** - Classe `0x5F` (`95`) - *Certificate Management*, instance `1`, attribut `1` (inspection approfondie de `--dump-security`).
-4. **D** - Classe `0x61` (`97`) - *Password Authenticator*, instance `1`, attribut `1` (inspection approfondie de `--dump-security`).
+In the [OpENer capture](pcap/oida_enip_dump_security_opener.pcap), TCP flow `1` contains the following exchanges.
 
-Si un objet n'est pas implémenté par la cible (erreur CIP `0x05 Path destination unknown`, comme dans la capture OpENer), OIDA interrompt la lecture de cet objet après l'attribut `1` et passe au suivant. L'ancrage sur l'attribut `1` permet de détecter les sondes même lorsque la lecture de la classe échoue. Ce comportement est vérifié dans les captures OIDA. Sur OIDA `>= 1.1.0`, le code de `_class_replies_trustworthy()` peut interrompre plus tôt la lecture des attributs de `0x5D` et `0x5E` face aux réponses courtes de `cpppo`.
+| Frames | Exchange | Purpose |
+| --- | --- | --- |
+| 18, 20 | `RegisterSession` (`0x0065`) | Open the EtherNet/IP session |
+| 32, 33 | `Large Forward Open` (`0x5B`) in `SendRRData` (`0x006F`) | Open the CIP connection |
+| 46, 48, 50, 52 | `Get Attribute Single` in `SendUnitData` (`0x0070`) | Read attribute 1 of classes A, B, C and D |
+| 47, 49, 51, 53 | CIP responses `0x05` | The target receives the requests and rejects the reads |
 
-Lorsque la classe `0x5F` répond, OIDA lit les attributs `1`, `2`, `3` et `6` (`Device Cert CN`), puis, si au moins un certificat installé est annoncé (`0x5F/1/3 >= 1`), télécharge chaque certificat d'instance `1..N` via `0x5F / <instance> / 4` avant d'interroger `0x61`.
+```mermaid
+sequenceDiagram
+    participant O as OIDA
+    participant P as pycomm3
+    participant T as EtherNet/IP target
+    O->>P: Inspect security objects
+    P->>T: RegisterSession
+    T-->>P: Session registered
+    P->>T: SendRRData with Large Forward Open
+    T-->>P: CIP connection open
+    loop One exchange per read A, B, C, D
+        O->>P: CIP service and path
+        P->>T: SendUnitData with Get Attribute Single
+        T-->>P: CIP response
+    end
+    Note over P,T: Suricata observes the requests on the same TCP flow
+```
 
-## Règles Suricata (`oida_enip_dump_security.rules`)
+[CIPDriver documentation](https://pycomm3.readthedocs.io/en/latest/api_reference/cip_driver.html)
 
-| SID | Classe / instance / attribut | Rôle | Priorité |
+### Observed reads
+
+For each of the four CIP Security objects, OIDA starts the class read with a `Get Attribute Single` request (`0x0E` / `14`) for **instance `1`, attribute `1` (`State`)**.
+
+1. **A** - Class `0x5D` (`93`) - *CIP Security*, instance `1`, attribute `1` (sent by `--check-security` and `--dump-security`).
+2. **B** - Class `0x5E` (`94`) - *EtherNet/IP Security*, instance `1`, attribute `1` (sent by `--check-security` and `--dump-security`).
+3. **C** - Class `0x5F` (`95`) - *Certificate Management*, instance `1`, attribute `1` (extended inspection with `--dump-security`).
+4. **D** - Class `0x61` (`97`) - *Password Authenticator*, instance `1`, attribute `1` (extended inspection with `--dump-security`).
+
+In the OpENer capture, the target returns `0x05 Path destination unknown` for each of the four reads. OIDA moves to the next object after each error. The rules identify attribute 1 requests using the fields decoded by Suricata. The OIDA version, target model and CIP response status describe the validation conditions. Any application that sends the same read sequence can trigger the correlation.
+
+When class `0x5F` responds, OIDA reads attributes `1`, `2`, `3` and `6` (`Device Cert CN`). If the target reports at least one installed certificate (`0x5F/1/3 >= 1`), OIDA downloads certificates for instances `1..N` through `0x5F / <instance> / 4` before querying `0x61`.
+
+## Suricata rules (`oida_enip_dump_security.rules`)
+
+| SID | Class / instance / attribute | Role | Priority |
 | --- | --- | --- | --- |
-| `9999801` | `0x5D / 1 / 1` | **A** - Lecture CIP Security (`State`, check et dump) ; pose `oida_enip_dump_a` | 3 |
-| `9999802` | `0x5E / 1 / 1` | **B** - Lecture EtherNet/IP Security (`State`, check et dump) | 3 |
-| `9999803` | `0x5F / 1 / 1` | **C** - Lecture Certificate Management (`State`), si `oida_enip_dump_c_cn` non actif | 3 |
-| `9999804` | `0x61 / 1 / 1` | **D** - Lecture Password Authenticator (`State`) | 3 |
-| `9999805` | `0x5E / 1 / 1` | Transition ordonnée `A -> B` (`noalert`), pose `oida_enip_dump_ab` | 3 |
-| `9999806` | `0x5F / 1 / 1` | Transition ordonnée `A -> B -> C` (`noalert`), pose `oida_enip_dump_abc` | 3 |
-| `9999807` | `0x5F / 1 / 6` | Jalon `Device Cert CN` après `A -> B -> C` (`noalert`), pose `oida_enip_dump_c_cn` | 3 |
-| `9999808` | `0x60 / 1 / 1` | Réinitialisation inconditionnelle de tous les `flowbits` (`noalert`) sur balayage linéaire (`--full-enum`) | 3 |
-| `9999809` | `0x61 / 1 / 1` | **Corrélation** ordonnée `A -> B -> C -> D` sur le même flux TCP (efface les `flowbits`) | 1 |
-| `9999810` | `0x5F / >0 / 4` | **Requête de lecture de certificat** CIP Security après `A -> B -> C` et `0x5F/1/6` | 2 |
+| `9999801` | `0x5D / 1 / 1` | **A** - Read CIP Security State (check and dump) and set `oida_enip_dump_a` | 3 |
+| `9999802` | `0x5E / 1 / 1` | **B** - Read EtherNet/IP Security State (check and dump) | 3 |
+| `9999803` | `0x5F / 1 / 1` | **C** - Read Certificate Management State if `oida_enip_dump_c_cn` is clear | 3 |
+| `9999804` | `0x61 / 1 / 1` | **D** - Read Password Authenticator State | 3 |
+| `9999805` | `0x5E / 1 / 1` | Ordered transition `A -> B` (`noalert`), sets `oida_enip_dump_ab` | 3 |
+| `9999806` | `0x5F / 1 / 1` | Ordered transition `A -> B -> C` (`noalert`), sets `oida_enip_dump_abc` | 3 |
+| `9999807` | `0x5F / 1 / 6` | `Device Cert CN` milestone after `A -> B -> C` (`noalert`), sets `oida_enip_dump_c_cn` | 3 |
+| `9999808` | `0x60 / 1 / 1` | Unconditionally clears all inspection `flowbits` (`noalert`) during a linear sweep (`--full-enum`) | 3 |
+| `9999809` | `0x61 / 1 / 1` | **Ordered correlation** `A -> B -> C -> D` on the same TCP flow, clears the inspection `flowbits` | 1 |
+| `9999810` | `0x5F / >0 / 4` | **CIP Security certificate read request** after `A -> B -> C` and `0x5F/1/6` | 2 |
 
-Pourquoi les deux garde-fous `9999807` et `9999808` :
-- **`9999808` (`0x60/1/1`)** : un balayage linéaire `-e --full-enum` parcourt les classes `0x01` à `0xFF` en lisant l'attribut `1` et interroge donc `0x60/1/1` (*Authority*) entre `0x5F` et `0x61`, ce que `--dump-security` ne fait jamais. La réinitialisation sur `0x60/1/1` empêche la corrélation dans le témoin de balayage linéaire fourni.
-- **`9999807` (`0x5F/1/6`)** : lors d'un vrai téléchargement de certificat, OIDA lit `0x5F/1/6` *avant* d'itérer sur `0x5F/1/1..4`. Ce jalon évite le double déclenchement de `9999803` sur l'instance `1` dans la capture avec certificat. Il réduit aussi les faux positifs lors d'une exploration séquentielle des attributs sur une seule instance.
+SIDs `9999805` through `9999808` modify the TCP flow's `flowbits`. `flowbits:noalert` allows the `set` and `unset` actions to run and suppresses the transition rule's alert. SIDs `9999801` through `9999804` report the individual reads, SID `9999809` reports the correlation and SID `9999810` reports the certificate read request. The B → A → C → D control produced four individual alerts and zero correlation alerts.
 
-## Captures fournies (`pcap/`)
+The two guards address different cases.
 
-| Capture | Description | Paquets | Flux TCP | Requêtes `0x0E` (sécurité) |
+- **`9999808` (`0x60/1/1`)** resets the state during a linear `-e --full-enum` sweep. The sweep reads attribute `1` of classes `0x01` through `0xFF`, including `0x60/1/1` (*Authority*) between `0x5F` and `0x61`. This read is outside the dump sequence. The reset prevents correlation in the supplied linear sweep control.
+- **`9999807` (`0x5F/1/6`)** records the CN read, which precedes the `0x5F/1/1..4` reads when OIDA downloads a certificate. In the certificate capture, this milestone prevents a duplicate `9999803` alert for instance `1`. It also reduces false positives during sequential attribute enumeration on a single instance.
+
+## Supplied captures (`pcap/`)
+
+| Capture | Description | Packets | TCP flows | `0x0E` requests (security) |
 | --- | --- | --- | --- | --- |
-| [oida_enip_dump_security_cpppo.pcap](pcap/oida_enip_dump_security_cpppo.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) contre le mock Docker `cpppo` | 139 | 3 | 46 (17 sécurité) |
-| [oida_enip_dump_security_opener.pcap](pcap/oida_enip_dump_security_opener.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) contre `OpENer` (réponses erreur CIP `0x05`) | 63 | 4 | 7 (4 sécurité) |
-| [oida_enip_dump_security_cert.pcap](pcap/oida_enip_dump_security_cert.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) contre mock CIP Security avec certificat X.509 DER (758 octets téléchargé via `0x5F/1/4`) | 89 | 4 | 23 (21 sécurité) |
-| [temoin_check_security_only.pcap](pcap/temoin_check_security_only.pcap) | Témoin négatif : scan par défaut `oida ethernetip <IP>` (`--check-security` seul) contre `OpENer` | 59 | 4 | 5 (2 sécurité) |
-| [temoin_ordre_inverse_bacd.pcap](pcap/temoin_ordre_inverse_bacd.pcap) | Témoin négatif : lectures en ordre inversé `B -> A -> C -> D` (`0x5E -> 0x5D -> 0x5F -> 0x61`) via `pycomm3` contre `OpENer` | 23 | 1 | 4 (4 sécurité) |
-| [temoin_full_enum_nocheck.pcap](pcap/temoin_full_enum_nocheck.pcap) | Témoin négatif : `oida ethernetip <IP> -e --full-enum --no-check-security` contre `OpENer` (valide le reset `0x60/1/1`) | 1824 | 4 | 887 (8 sécurité) |
-| [oida_enip_dump_security_client.pcapng](pcap/oida_enip_dump_security_client.pcapng) | Capture originale du dump côté client (même exécution que la capture serveur) | 136 | 3 | 46 (17 sécurité) |
-| [oida_enip_dump_security_serveur.pcapng](pcap/oida_enip_dump_security_serveur.pcapng) | Capture originale du dump côté serveur | 145 | 5 (3 OIDA) | 46 (17 sécurité) |
+| [oida_enip_dump_security_cpppo.pcap](pcap/oida_enip_dump_security_cpppo.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) against the cpppo Docker mock | 139 | 3 | 46 (17) |
+| [oida_enip_dump_security_opener.pcap](pcap/oida_enip_dump_security_opener.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) against OpENer (CIP error `0x05`) | 63 | 4 | 7 (4) |
+| [oida_enip_dump_security_cert.pcap](pcap/oida_enip_dump_security_cert.pcap) | `oida ethernetip <IP> --dump-security` (`v1.0.6`) against a CIP Security mock with a 758-byte X.509 DER certificate downloaded via `0x5F/1/4` | 89 | 4 | 23 (21) |
+| [control_check_security_only.pcap](pcap/control_check_security_only.pcap) | Negative control: default `oida ethernetip <IP>` scan (`--check-security` only) against OpENer | 59 | 4 | 5 (2) |
+| [control_reversed_order_bacd.pcap](pcap/control_reversed_order_bacd.pcap) | Negative control: B → A → C → D reads (`0x5E -> 0x5D -> 0x5F -> 0x61`) through `pycomm3` against OpENer | 23 | 1 | 4 (4) |
+| [control_full_enum_no_check.pcap](pcap/control_full_enum_no_check.pcap) | Negative control: `oida ethernetip <IP> -e --full-enum --no-check-security` against OpENer (validates the `0x60/1/1` reset) | 1824 | 4 | 887 (8) |
+| [oida_enip_dump_security_client.pcapng](pcap/oida_enip_dump_security_client.pcapng) | Original client-side dump capture (same run as the server capture) | 136 | 3 | 46 (17) |
+| [oida_enip_dump_security_server.pcapng](pcap/oida_enip_dump_security_server.pcapng) | Original server-side dump capture | 145 | 5 (3 OIDA) | 46 (17) |
 
-## Reproduire le rejeu
+## Reproduce the replay
 
-**Prérequis** : Suricata **8.0.x** requis pour le mot-clé `enip.cip_instance` avec le parseur ENIP activé (`app-layer.protocols.enip.enabled=yes`, désactivé par défaut dans `suricata.yaml`).
+**Prerequisites.** Suricata **8.0.x** for the `enip.cip_instance` keyword, with the ENIP parser enabled (`app-layer.protocols.enip.enabled=yes`, disabled by default in `suricata.yaml`).
 
-Depuis le répertoire `EtherNetIP/dump-security` :
+Run from `EtherNetIP/dump-security`.
 
 ```bash
-# 1. Vérifier le chargement des 10 règles sans erreur
+# 1. Verify that all 10 rules load without errors
 sudo suricata -T -c /etc/suricata/suricata.yaml \
   --set app-layer.protocols.enip.enabled=yes --init-errors-fatal \
   -S oida_enip_dump_security.rules
 
-# 2. Rejouer toutes les captures fournies
+# 2. Replay all supplied captures
 for p in pcap/*.pcap pcap/*.pcapng; do
   name=$(basename "$p")
   log_dir=$(mktemp -d "/tmp/oida-enip-${name%.*}-XXXXXX")
@@ -75,31 +111,41 @@ for p in pcap/*.pcap pcap/*.pcapng; do
 done
 ```
 
-Le test de chargement doit afficher dix règles chargées, aucune règle rejetée.
+The rule loading test should report ten loaded rules and zero rejected rules.
+
+### Execution and detection against the cpppo mock
+
+The first image shows the `--dump-security` command and OIDA output against the cpppo mock. The Rockwell Logix model displayed is the identity advertised by the simulator.
+
+![Execution of dump-security against the cpppo mock](img/oida_dump_security_execution.png)
+
+The second image shows the offline replay of the capture from that run. Suricata reports the four individual reads and their correlation (`9999809`). The displayed command summarizes the Docker replay. The block above shows the ENIP parser configuration options.
+
+![Suricata detection of the security dump](img/suricata_dump_security_detection.png)
 
 ## Validation (Suricata 8.0.8, `--runmode single -k none`)
 
-Les résultats détaillés sont consignés dans [resultats.txt](resultats.txt) :
+The detailed results are in [results.txt](results.txt).
 
-| Capture / Scénario | `9999801` (A) | `9999802` (B) | `9999803` (C) | `9999804` (D) | `9999809` (Corr. P1) | `9999810` (Cert P2) |
+| Capture / scenario | `9999801` (A) | `9999802` (B) | `9999803` (C) | `9999804` (D) | `9999809` (Correlation P1) | `9999810` (Certificate P2) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `oida_enip_dump_security_cpppo.pcap` (`v1.0.6`) | 1 | 1 | 1 | 1 | **1** | 0 |
-| `oida_enip_dump_security_opener.pcap` (`v1.0.6`, err `0x05`) | 1 | 1 | 1 | 1 | **1** | 0 |
-| `oida_enip_dump_security_cert.pcap` (`v1.0.6`, cert X.509) | 1 | 1 | 1 | 1 | **1** | **1** |
-| `temoin_check_security_only.pcap` (`--check-security` seul) | 1 | 1 | 0 | 0 | **0** | 0 |
-| `temoin_ordre_inverse_bacd.pcap` (`B -> A -> C -> D`) | 1 | 1 | 1 | 1 | **0** | 0 |
-| `temoin_full_enum_nocheck.pcap` (`-e --full-enum`) | 2 | 2 | 2 | 2 | **0** | 0 |
+| `oida_enip_dump_security_opener.pcap` (`v1.0.6`, error `0x05`) | 1 | 1 | 1 | 1 | **1** | 0 |
+| `oida_enip_dump_security_cert.pcap` (`v1.0.6`, X.509 certificate) | 1 | 1 | 1 | 1 | **1** | **1** |
+| `control_check_security_only.pcap` (`--check-security` only) | 1 | 1 | 0 | 0 | **0** | 0 |
+| `control_reversed_order_bacd.pcap` (`B -> A -> C -> D`) | 1 | 1 | 1 | 1 | **0** | 0 |
+| `control_full_enum_no_check.pcap` (`-e --full-enum`) | 2 | 2 | 2 | 2 | **0** | 0 |
 | `oida_enip_dump_security_client.pcapng` (client) | 1 | 1 | 1 | 1 | **1** | 0 |
-| `oida_enip_dump_security_serveur.pcapng` (serveur) | 1 | 1 | 1 | 1 | **1** | 0 |
+| `oida_enip_dump_security_server.pcapng` (server) | 1 | 1 | 1 | 1 | **1** | 0 |
 
-Les huit captures fournies ont été rejouées indépendamment avec Suricata 8.0.8 : dix règles chargées, zéro erreur et aucune règle ignorée pour chaque trace.
+All eight supplied captures were replayed individually with Suricata 8.0.8. Each replay loaded ten rules with zero failures and zero skipped rules.
 
-## Limites connues
+## Known limitations
 
-- **Autres opérations de reconnaissance** : une exploration des classes `0x5F` et `0x61` après le check de sécurité peut reproduire la corrélation. Le chemin rapide d'énumération via le Message Router peut également la déclencher si les classes sont lues dans le même ordre sans passer par `0x60/1/1`. Avec plusieurs instances de `0x5F`, le jalon CN peut rester actif et entraîner une alerte de lecture de certificat lors d'une exploration.
-- **Énumération complète** : `--enumerate-all` inclut le dump de sécurité. La corrélation peut également se déclencher pendant la phase d'énumération selon le chemin utilisé, avec plusieurs alertes pour une même exécution.
-- **Équipements refusant `Forward Open`** : certains émulateurs (comme Conpot) rejettent `Large Forward Open` (`0x5B`) avant tout `SendUnitData` (`0x0070`) ; OIDA ne peut alors émettre aucune lecture CIP Security.
-- **Portée des `flowbits`** : la corrélation repose sur un seul flux TCP (`flowbits`) sans expiration temporelle tant que la connexion TCP reste ouverte. Une reconnexion entre deux jalons empêche la corrélation ; inversement, une séquence interrompue laisse les marqueurs actifs jusqu'à `0x60/1/1`, à une corrélation complète ou à la fin du flux.
-- **Portée des alertes** : les règles inspectent les requêtes CIP émises par le client ; déterminer si la cible supporte effectivement CIP Security ou a livré un certificat nécessite l'analyse des réponses serveur.
+- **Other reconnaissance operations.** Enumerating classes `0x5F` and `0x61` after the security check can reproduce the correlation. The Message Router fast enumeration path can also trigger it when the classes are read in the same order without `0x60/1/1`. With multiple `0x5F` instances, the CN marker can remain set and lead to a certificate read alert during enumeration.
+- **Full enumeration.** `--enumerate-all` includes the security dump. The correlation can also trigger during enumeration, depending on the path, and produce multiple alerts for one run.
+- **Devices that reject Forward Open.** Some emulators, such as Conpot, reject `Large Forward Open` (`0x5B`) before any `SendUnitData` (`0x0070`). In this case OIDA cannot send the CIP Security reads.
+- **Flowbit scope.** Correlation uses `flowbits` on a single TCP flow. The markers have no independent timeout while the flow stays open. A reconnect between milestones prevents correlation across the two flows. An interrupted sequence leaves markers set until `0x60/1/1`, a complete correlation or the end of the flow.
+- **Alert scope.** The rules inspect CIP requests from the client. Whether the target supports CIP Security or returned a certificate depends on the server responses.
 
-[Correspondance MITRE ATT&CK ICS T0888](mitre/README.md)
+[MITRE ATT&CK ICS T0888 mapping](mitre/README.md)
