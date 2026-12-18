@@ -11,6 +11,7 @@ Points clés :
 
 Dossiers :
 - `scan-fc` : règles Suricata, capture de référence, tests.
+- `modbus -i` : empreinte de `oida modbus <IP> -i`, identification de l'équipement (0x11 puis 0x2B/0x0E catégories 01 à 04). Règles Suricata, captures de référence et de validation, outils du lab.
 - `zeek` : détection comportementale, comptage des codes distincts par source.
 - `siem` : règles Wazuh, escalade par corrélation et par fréquence.
 - `mitre` : mapping ATT&CK ICS, T0846 et T0888.
