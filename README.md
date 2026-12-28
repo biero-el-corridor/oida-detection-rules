@@ -151,7 +151,7 @@ The Suricata ENIP parser is disabled by default; enable it with
 [`EtherNetIP/list-services/README.md`](EtherNetIP/list-services/README.md) for
 the connection layout, the cross-device tests and the limitations.
 
-### KNXnet/IP — OIDA `--gateway-scan` (TCP et UDP) et Nmap NSE
+### KNXnet/IP : OIDA `--gateway-scan` (TCP et UDP) et Nmap NSE
 
 Trois empreintes KNXnet/IP, dossiers sous [`knx/`](knx/) :
 
@@ -161,6 +161,9 @@ Trois empreintes KNXnet/IP, dossiers sous [`knx/`](knx/) :
 | OIDA `--gateway-scan --no-nat` (UDP) | [`knx/oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/) | 9999974-9999977 | tunnel UDP, lab bridge podman `knxlab`, port data éphémère |
 | Nmap NSE `knx-gateway-discover`/`info` | [`knx/nmap-gateway-scan/`](knx/nmap-gateway-scan/) | 9999970-9999973 | 2 requêtes core UDP (SEARCH multicast + DESCRIPTION) |
 
+Rev 3 (durcissement anti-FP) : le content des règles inclut la longueur totale
+exacte de la trame (CONNECT 00 1A, sonde 00 14, SEARCH/DESCRIPTION 00 0E),
+ce qui élimine les faux positifs sur des payloads non-KNX.
 Rev 2 (retour de revue) : ports libérés (`any any`, ancrage sur la signature payload
 `06 10` + service, car KNXnet/IP peut tourner sur un port autre que 3671) ; les règles
 CONNECT (9999960, 9999974) passent en `noalert` (pose le xbit sans logger d'alerte,

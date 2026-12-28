@@ -83,6 +83,7 @@ sequenceDiagram
 
 ## Règles
 
+Rev 3 : content ancré sur service + longueur exacte de trame (anti-FP).
 Rev 2 (retour de revue) : ports libérés (`any any`) sur 9999970/9999971/9999973 ;
 9999972 reste scopee sur 3671 volontairement (sinon alerte sur tout datagramme UDP
 vide du réseau). SEARCH conserve l'IP multicast 224.0.23.12, port libre.
