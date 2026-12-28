@@ -48,3 +48,7 @@ data.alert.signature_id: 9999969 OR data.alert.signature_id: 9999973 OR data.ale
 - niveau 9 : les rafales de sondes (9999962, 9999976) ;
 - niveau 7 : requêtes atomiques (CONNECT, SEARCH, DESCRIPTION, sondes) ;
 - niveau 5 : sonde UDP vide (9999972).
+
+Note rev 2 : les SIDs 9999960 et 9999974 (CONNECT) passent en `noalert` côté
+Suricata (xbit seul, pas d'alerte loggée) — les règles Wazuh 100100 et 100110
+restent donc dormantes tant que ces SIDs n'émettent pas d'alerte.

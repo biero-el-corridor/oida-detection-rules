@@ -83,6 +83,11 @@ sequenceDiagram
 
 ## Règles
 
+Rev 2 (retour de revue) : ports libérés (`any any`) sur 9999970/9999971/9999973 ;
+9999972 reste scopee sur 3671 volontairement (sinon alerte sur tout datagramme UDP
+vide du réseau). SEARCH conserve l'IP multicast 224.0.23.12, port libre.
+
+
 | SID | Correspondance | Priorité | Alertes sur la capture de référence |
 | --- | --- | --- | --- |
 | `9999970` | SEARCH_REQUEST `06 10 02 01 00 0E` + `08 01` @6 vers 224.0.23.12:3671 ; pose `xbits knx_nmap_search` | 3 | 1 |

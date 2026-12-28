@@ -116,13 +116,13 @@ KNXnet/IP :
 
 | SID | Correspondance | Priorité | Alertes sur la capture de référence |
 | --- | --- | --- | --- |
-| `9999960` | CONNECT_REQUEST `06 10 02 05` sur TCP/3671 ; pose `xbits knx_tcp_connect` | 3 | 2 |
-| `9999961` | sonde de scan : TUNNELING_REQUEST, cEMI `11 00 B0 60`, APCI `00 80` ; pose `xbits knx_scan_probe` | 3 | 522 |
+| `9999960` | CONNECT_REQUEST `06 10 02 05`, port libre ; `noalert` (xbit seul) ; pose `xbits knx_tcp_connect` | 3 | 0 (noalert) |
+| `9999961` | sonde de scan : TUNNELING_REQUEST, cEMI `11 00 B0 60`, APCI `00 80`, port libre ; pose `xbits knx_scan_probe` | 3 | 261 |
 | `9999962` | même sonde avec `threshold` : >= 20 sondes en 600 s depuis une source | 2 | 3 |
-| `9999963` | SEARCH_REQUEST `06 10 02 01` vers 224.0.23.12:3671 (UDP multicast) ; pose `xbits knx_search` | 3 | absent de la capture `lo` |
-| `9999964` | DESCRIPTION_REQUEST `06 10 02 03` sur TCP/3671 | 3 | 0 (cette capture utilise l'UDP) |
-| `9999965` | DESCRIPTION_REQUEST sur UDP/3671 | 3 | 2 |
-| `9999969` | corrélation : `knx_tcp_connect` ET `knx_scan_probe` pour la même paire IP, limitée à 1 alerte / 60 s | 1 | 4 |
+| `9999963` | SEARCH_REQUEST `06 10 02 01` vers 224.0.23.12, port libre (UDP multicast) ; pose `xbits knx_search` | 3 | absent de la capture `lo` |
+| `9999964` | DESCRIPTION_REQUEST `06 10 02 03` TCP, port libre | 3 | 0 (cette capture utilise l'UDP) |
+| `9999965` | DESCRIPTION_REQUEST UDP, port libre | 3 | 1 |
+| `9999969` | corrélation : `knx_tcp_connect` ET `knx_scan_probe` pour la même paire IP, limitée à 1 alerte / 60 s | 1 | 2 |
 
 Validation (Suricata 7.0.10, rejeu hors ligne de la capture de référence) :
 
@@ -133,10 +133,11 @@ suricata -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng \
 grep -o '999996.' /tmp/suri-knx/eve.json | sort | uniq -c
 ```
 
-Obtenu : `9999960` x2, `9999961` x522, `9999962` x3, `9999965` x2,
-`9999969` x4. Les compteurs sont élevés parce qu'une capture sur `lo` contient
-les deux sens de chaque paquet. La fenêtre de 600 s sur `9999962` correspond à
-la durée réelle du balayage (255 adresses avec leurs timeouts dépassent 60 s).
+Obtenu (rev 2, jeu global `make test-knx`) : `9999961` x261, `9999962` x3,
+`9999965` x1, `9999969` x2. `9999960` ne logge plus (noalert, xbit seul). Les compteurs sont élevés parce qu'une capture sur `lo` contient
+les deux sens de chaque paquet. La fenêtre de 600 s sur `9999962` est justifiée
+par la durée mesurée du scan : cette capture dure 1539 s (255 adresses balayées
+avec leurs timeouts), donc une fenêtre de 60 s raterait le balayage réel.
 
 ## Faux positifs
 

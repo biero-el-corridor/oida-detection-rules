@@ -71,7 +71,7 @@ sequenceDiagram
 
 | SID | Correspondance | Priorité | Alertes sur la capture |
 | --- | --- | --- | --- |
-| `9999974` | CONNECT_REQUEST `06 10 02 05` UDP/3671, `flow:to_server` ; pose `xbits knx_udp_connect` | 3 | 1 |
+| `9999974` | CONNECT_REQUEST `06 10 02 05` UDP, port libre, `flow:to_server` ; `noalert` (xbit seul) ; pose `xbits knx_udp_connect` | 3 | 0 (noalert) |
 | `9999975` | sonde TUNNELING_REQUEST `06 10 04 20` + cEMI `2E 00 B0 60` @10 + APCI `00 80` @18, tout port UDP, `flow:to_client` ; pose `xbits knx_udp_probe` | 3 | 53 |
 | `9999976` | même sonde avec `threshold` : >= 20 sondes en 600 s depuis une source | 2 | 1 |
 | `9999977` | corrélation : `knx_udp_connect` ET `knx_udp_probe` sur la même paire IP, 1 alerte / 60 s | 1 | 2 |
@@ -90,10 +90,15 @@ suricata -r knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng \
 grep -o '999997.' /tmp/suri-udp/eve.json | sort | uniq -c
 ```
 
-Obtenu : `9999974` x1, `9999975` x53, `9999976` x1, `9999977` x2. Les règles
+Obtenu (rev 2, jeu global `make test-knx-udp`) : `9999975` x53, `9999976` x1,
+`9999977` x2. `9999974` ne logge plus (noalert, xbit seul). Les règles
 génériques de la PR 1 tirent aussi sur cette capture : `9999963` (SEARCH_REQUEST
 multicast, enfin présent car capturé sur eth0) et `9999965` (DESCRIPTION_REQUEST
 UDP).
+
+La fenêtre de 600 s sur `9999976` est justifiée par la durée mesurée : cette
+capture dure 304 s pour seulement 30 adresses balayées ; le scan TCP complet
+(255 adresses) dure 1539 s. Une fenêtre de 60 s raterait le balayage réel.
 
 ## Faux positifs
 
