@@ -1,0 +1,8 @@
+12/04/2026-12:27:07.808051  [**] [1:9999994:2] ENIP RegisterSession from pycomm3 client (sender context _pycomm_) [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 127.0.0.1:56932 -> 127.0.0.1:44818
+12/04/2026-12:27:07.842929  [**] [1:9999992:1] ENIP ListIdentity request (device discovery) [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56932 -> 127.0.0.1:44818
+12/04/2026-12:27:08.582088  [**] [1:9999992:1] ENIP ListIdentity request (device discovery) [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56936 -> 127.0.0.1:44818
+12/04/2026-12:27:08.992250  [**] [1:9999993:2] ENIP ListIdentity burst (>=3 in 2s from one source) [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 127.0.0.1:56942 -> 127.0.0.1:44818
+12/04/2026-12:27:08.992250  [**] [1:9999992:1] ENIP ListIdentity request (device discovery) [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56942 -> 127.0.0.1:44818
+12/04/2026-12:27:09.499151  [**] [1:9999997:1] OIDA EtherNet/IP discovery fingerprint (pycomm3 session + ListIdentity burst + ListServices) [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} 127.0.0.1:56958 -> 127.0.0.1:44818
+12/04/2026-12:27:09.499151  [**] [1:9999995:1] ENIP ListServices request [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56958 -> 127.0.0.1:44818
+12/04/2026-12:27:10.307029  [**] [1:9999996:1] ENIP/CIP - EtherNet/IP Security object attribute enumeration [**] [Classification: Attempted Information Leak] [Priority: 3] {TCP} 127.0.0.1:56932 -> 127.0.0.1:44818
