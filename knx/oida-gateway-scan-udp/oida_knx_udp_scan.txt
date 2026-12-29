@@ -1,0 +1,60 @@
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+KNX      10.99.0.2:3671  [*] Connecting to 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*] KNX connection type: UDP tunneling
+KNX      10.99.0.2:3671  [*] Executing scan...
+KNX      10.99.0.2:3671  [*] KNX Gateway: 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*] Scanning 30 device addresses
+KNX      10.99.0.2:3671  [+] Found device: 1.1.2
+KNX      10.99.0.2:3671  [+] Found device: 1.1.3
+[*] Progress: 3/30 (10.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.4
+KNX      10.99.0.2:3671  [+] Found device: 1.1.5
+[*] Progress: 6/30 (20.0%)
+[*] Progress: 9/30 (30.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.10
+KNX      10.99.0.2:3671  [+] Found device: 1.1.11
+KNX      10.99.0.2:3671  [+] Found device: 1.1.12
+[*] Progress: 12/30 (40.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.13
+KNX      10.99.0.2:3671  [+] Found device: 1.1.14
+KNX      10.99.0.2:3671  [+] Found device: 1.1.15
+[*] Progress: 15/30 (50.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.16
+KNX      10.99.0.2:3671  [+] Found device: 1.1.17
+KNX      10.99.0.2:3671  [+] Found device: 1.1.18
+[*] Progress: 18/30 (60.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.19
+KNX      10.99.0.2:3671  [+] Found device: 1.1.20
+KNX      10.99.0.2:3671  [+] Found device: 1.1.21
+[*] Progress: 21/30 (70.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.22
+KNX      10.99.0.2:3671  [+] Found device: 1.1.23
+KNX      10.99.0.2:3671  [+] Found device: 1.1.24
+[*] Progress: 24/30 (80.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.25
+KNX      10.99.0.2:3671  [+] Found device: 1.1.26
+KNX      10.99.0.2:3671  [+] Found device: 1.1.27
+[*] Progress: 27/30 (90.0%)
+KNX      10.99.0.2:3671  [+] Found device: 1.1.28
+KNX      10.99.0.2:3671  [+] Found device: 1.1.29
+KNX      10.99.0.2:3671  [+] Found device: 1.1.30
+[*] Progress: 30/30 (100.0%)
+KNX      10.99.0.2:3671  [*] Discovered 25 KNX devices
+KNX      10.99.0.2:3671  [*] Querying KNX gateway at 10.99.0.2:3671...
+KNX      10.99.0.2:3671  [+] Found gateway via unicast: OIDA KNX Mock Server
+KNX      10.99.0.2:3671  [*] Scanning for KNX/IP gateways via multicast...
+KNX      10.99.0.2:3671  [*] KNX Gateway at 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*]   Friendly Name: OIDA KNX Mock Server
+KNX      10.99.0.2:3671  [*]   MAC Address: 56:7C:98:19:8B:F2
+KNX      10.99.0.2:3671  [*]   Serial: 000000000000
+KNX      10.99.0.2:3671  [*]   KNX Address: 1.1.0
+KNX      10.99.0.2:3671  [*]   Multicast: 224.0.23.12
+KNX      10.99.0.2:3671  [*]   Services: CORE v2, DEVICE_MANAGEMENT v2, TUNNELING v2, ROUTING v2
+KNX      10.99.0.2:3671  [*]   Tunnelling: True, Routing: True
+KNX      10.99.0.2:3671  [*] Discovered 1 KNX/IP gateways
+KNX      10.99.0.2:3671  [*] Testing read access to 25 devices
+KNX      10.99.0.2:3671  [!] No encryption - KNX protocol does not use encryption
+KNX      10.99.0.2:3671  [!] No authentication - KNX protocol does not require authentication
+KNX      10.99.0.2:3671  [*] Discovered host: 10.99.0.2 (KNX)
+KNX      10.99.0.2:3671  [*] Discovered service: 10.99.0.2:3671 (KNX)
+KNX      10.99.0.2:3671  [!] Vulnerability found: knx_security on 10.99.0.2 - 25 accessible devices found
