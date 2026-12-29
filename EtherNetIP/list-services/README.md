@@ -1,169 +1,169 @@
-# EtherNet/IP — empreinte de `oida ethernetip --list-services`
+# EtherNet/IP — fingerprint of `oida ethernetip --list-services`
 
-Détection de la découverte de services EtherNet/IP d'OIDA :
+Detection of OIDA's EtherNet/IP service discovery:
 
 ```bash
-oida ethernetip <cible> --list-services
+oida ethernetip <target> --list-services
 ```
 
-Référence : OIDA 1.0.6 (`oida-ics`), client pycomm3, EtherNet/IP sur TCP/44818.
-Les captures de [`pcap/`](pcap/) sont des exemples du comportement décrit ici ;
-les règles visent le flux, pas les numéros de trame.
+Reference: OIDA 1.0.6 (`oida-ics`), pycomm3 client, EtherNet/IP over TCP/44818.
+The captures in [`pcap/`](pcap/) are examples of the behaviour described here;
+the rules target the flow, not the frame numbers.
 
 ---
 
-## 1. Le comportement en une page
+## 1. The behaviour on one page
 
-`--list-services` n'utilise jamais une seule connexion TCP. Contre le mock OIDA,
-une exécution ouvre quatre connexions en 3 secondes environ :
+`--list-services` never uses a single TCP connection. Against the OIDA mock,
+one run opens four connections in about 3 seconds:
 
-| Connexion | Construite par | Sender context | Ce qu'OIDA envoie |
+| Connection | Built by | Sender context | What OIDA sends |
 | --- | --- | --- | --- |
-| A — session | pycomm3 | `_pycomm_` | `RegisterSession`, `ListIdentity`, CIP `Unconnected Send`, `Forward Open`, environ 40 lectures CIP, `Forward Close`, `UnRegisterSession` |
-| B | OIDA (brut) | zéro | un `ListIdentity`, puis fermeture |
-| C | OIDA (brut) | zéro | un `ListIdentity`, puis fermeture |
-| D | OIDA (brut) | zéro | un `ListServices`, puis fermeture |
+| A — session | pycomm3 | `_pycomm_` | `RegisterSession`, `ListIdentity`, CIP `Unconnected Send`, `Forward Open`, about 40 CIP reads, `Forward Close`, `UnRegisterSession` |
+| B | OIDA (raw) | zero | one `ListIdentity`, then close |
+| C | OIDA (raw) | zero | one `ListIdentity`, then close |
+| D | OIDA (raw) | zero | one `ListServices`, then close |
 
-Les connexions B, C et D sont ouvertes pendant que la connexion A tourne encore.
+Connections B, C and D are opened while connection A is still running.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant C as OIDA
-    participant S as Équipement EtherNet/IP
-    Note over C,S: A - session pycomm3 (sender context _pycomm_)
+    participant S as EtherNet/IP device
+    Note over C,S: A - pycomm3 session (sender context _pycomm_)
     C->>S: RegisterSession
     C->>S: ListIdentity
     C->>S: SendRRData - Unconnected Send / Forward Open
-    Note over C,S: B, C - connexions brutes (sender context 0)
-    C->>S: ListIdentity (nouvelle socket, puis fermeture)
-    C->>S: ListIdentity (nouvelle socket, puis fermeture)
-    Note over C,S: D - connexion brute (sender context 0)
-    C->>S: ListServices (nouvelle socket, puis fermeture)
-    Note over C,S: A - lectures CIP, puis fermeture
-    loop environ 40 lectures
+    Note over C,S: B, C - raw connections (sender context 0)
+    C->>S: ListIdentity (new socket, then close)
+    C->>S: ListIdentity (new socket, then close)
+    Note over C,S: D - raw connection (sender context 0)
+    C->>S: ListServices (new socket, then close)
+    Note over C,S: A - CIP reads, then close
+    loop about 40 reads
         C->>S: SendUnitData - Get_Attribute_Single
     end
     C->>S: Forward Close / UnRegisterSession
 ```
 
-### Les invariants utiles pour la détection
+### The invariants useful for detection
 
-- Trois ListIdentity par exécution : un dans la session pycomm3, deux sur des
-  connexions brutes.
-- Un ListServices, seul sur sa propre connexion brute, uniquement si
-  `--list-services` est passé.
-- `_pycomm_` dans le sender context de chaque requête de la connexion de
-  session, et zéro sur les connexions brutes.
-- L'exécution dure de 0,1 à 3,5 s selon l'équipement.
+- Three ListIdentity per run: one in the pycomm3 session, two on raw
+  connections.
+- One ListServices, alone on its own raw connection, only if
+  `--list-services` is passed.
+- `_pycomm_` in the sender context of every request on the session
+  connection, and zero on the raw connections.
+- The run lasts from 0.1 to 3.5 s depending on the device.
 
-La requête ListServices elle-même est un en-tête de 24 octets où seul le code
-de commande (`04 00`) est non nul. N'importe quel client EtherNet/IP envoie les
-mêmes octets, donc la requête seule n'identifie pas OIDA.
+The ListServices request itself is a 24-byte header where only the command
+code (`04 00`) is non-zero. Any EtherNet/IP client sends the
+same bytes, so the request alone does not identify OIDA.
 
 ---
 
-## 2. Pourquoi des connexions brutes et une session pycomm3
+## 2. Why raw connections and a pycomm3 session
 
-Dans `src/oida/protocols/ethernetip/mixins/` :
+In `src/oida/protocols/ethernetip/mixins/`:
 
-- `discovery.py` appelle `_send_enip_command(host, port, ENIP_CMD_LIST_IDENTITY)`
-  et `_send_enip_command(host, port, ENIP_CMD_LIST_SERVICES)`
-  (codes `0x0063` et `0x0004` dans `constants.py`) ;
-- `enip_commands.py` : `_build_enip_packet()` met la session, le statut, le
-  sender context et les options à zéro ; `_send_enip_command()` crée une
-  nouvelle socket TCP, envoie une commande, lit la réponse et ferme.
+- `discovery.py` calls `_send_enip_command(host, port, ENIP_CMD_LIST_IDENTITY)`
+  and `_send_enip_command(host, port, ENIP_CMD_LIST_SERVICES)`
+  (codes `0x0063` and `0x0004` in `constants.py`);
+- `enip_commands.py`: `_build_enip_packet()` sets the session, status,
+  sender context and options to zero; `_send_enip_command()` creates a
+  new TCP socket, sends one command, reads the reply and closes.
 
-La connexion de session vient de pycomm3 (`scanner.py` charge `CIPDriver` /
-`LogixDriver`). pycomm3 écrit `_pycomm_` dans le sender context.
+The session connection comes from pycomm3 (`scanner.py` loads `CIPDriver` /
+`LogixDriver`). pycomm3 writes `_pycomm_` in the sender context.
 
-| Élément observé | Vient de | Preuve |
+| Observed element | Comes from | Proof |
 | --- | --- | --- |
-| connexions brutes courtes, une commande chacune, context à zéro | OIDA | `enip_commands.py` |
-| session, `_pycomm_`, lectures CIP | pycomm3 | `scanner.py`, sender context dans la capture |
+| short raw connections, one command each, zero context | OIDA | `enip_commands.py` |
+| session, `_pycomm_`, CIP reads | pycomm3 | `scanner.py`, sender context in the capture |
 
 ---
 
-## 3. Lectures CIP de la session (mock OIDA)
+## 3. CIP reads in the session (OIDA mock)
 
-Sur le mock OIDA, la session lit entre autres :
+On the OIDA mock, the session reads, among others:
 
-| Service CIP | Classe | Objet | Instances / attributs |
+| CIP service | Class | Object | Instances / attributes |
 | --- | --- | --- | --- |
-| `0x0E` Get_Attribute_Single | `0x5D` | CIP Security | attributs 1, 2, 3 |
-| `0x0E` Get_Attribute_Single | `0x5E` | EtherNet/IP Security | attributs 1, 2, 4, 5 |
-| `0x0E` Get_Attribute_Single | `0xF4` | Port | instances 1-9, attributs 2, 3, 7 |
-| `0x0E` Get_Attribute_Single | `0xF5` | TCP/IP Interface | attribut 3 |
+| `0x0E` Get_Attribute_Single | `0x5D` | CIP Security | attributes 1, 2, 3 |
+| `0x0E` Get_Attribute_Single | `0x5E` | EtherNet/IP Security | attributes 1, 2, 4, 5 |
+| `0x0E` Get_Attribute_Single | `0xF4` | Port | instances 1-9, attributes 2, 3, 7 |
+| `0x0E` Get_Attribute_Single | `0xF5` | TCP/IP Interface | attribute 3 |
 
-Ces lectures viennent de la vérification CIP Security, activée par défaut
+These reads come from the CIP Security check, enabled by default
 (`--check-security`).
 
 ---
 
-## 4. La même commande contre trois équipements
+## 4. The same command against three devices
 
-Les règles doivent décrire l'outil, pas le mock OIDA. La même commande a été
-lancée contre trois émulateurs du lab OIDA (`python3 services.py up ethernetip`) :
+The rules must describe the tool, not the OIDA mock. The same command was
+run against three emulators of the OIDA lab (`python3 services.py up ethernetip`):
 
-| Comportement | Mock OIDA (44818) | Conpot (44823) | OpENer (44819) |
+| Behaviour | OIDA mock (44818) | Conpot (44823) | OpENer (44819) |
 | --- | --- | --- | --- |
-| session pycomm3, `_pycomm_`, ListIdentity | oui | oui (deux sessions) | oui (deux sessions) |
-| 2 ListIdentity bruts | oui | oui | oui |
-| 1 ListServices brut | oui | oui | oui |
-| Forward Open CIP | réussit | échoue, OIDA réessaie | réussit après un premier refus |
-| lectures de `0x5D` / `0x5E` | oui | jamais envoyées | envoyées, l'équipement répond par une erreur |
-| énumération de l'objet Port | 27 lectures | non | 1 lecture |
+| pycomm3 session, `_pycomm_`, ListIdentity | yes | yes (two sessions) | yes (two sessions) |
+| 2 raw ListIdentity | yes | yes | yes |
+| 1 raw ListServices | yes | yes | yes |
+| CIP Forward Open | succeeds | fails, OIDA retries | succeeds after a first refusal |
+| reads of `0x5D` / `0x5E` | yes | never sent | sent, the device answers with an error |
+| enumeration of the Port object | 27 reads | no | 1 read |
 
-La partie découverte ENIP est stable. La partie CIP dépend de l'équipement. Les
-règles principales s'appuient donc sur la partie ENIP.
+The ENIP discovery part is stable. The CIP part depends on the device. The
+main rules therefore rely on the ENIP part.
 
 ---
 
-## 5. Règles
+## 5. Rules
 
 [`oida_enip_list_services.rules`](oida_enip_list_services.rules)
 
-| SID | Priorité | Détecte | Flag posé |
+| SID | Priority | Detects | Flag set |
 | --- | --- | --- | --- |
-| `9999992` | 3 | requête ENIP ListIdentity | `enip_listidentity` |
-| `9999993` | 2 | rafale de ListIdentity : au moins 3 en 2 s depuis une source | `enip_listidentity_burst` |
-| `9999994` | 2 | RegisterSession avec sender context `_pycomm_` | `enip_pycomm3` |
-| `9999995` | 3 | requête ENIP ListServices | — |
-| `9999996` | 3 | au moins 3 Get_Attribute_Single sur l'objet EtherNet/IP Security (`0x5E`) en 2 s | — |
-| `9999997` | 1 | corrélation : ListServices après une session pycomm3 et une rafale de ListIdentity depuis la même paire d'IP | — |
+| `9999992` | 3 | ENIP ListIdentity request | `enip_listidentity` |
+| `9999993` | 2 | ListIdentity burst: at least 3 in 2 s from one source | `enip_listidentity_burst` |
+| `9999994` | 2 | RegisterSession with sender context `_pycomm_` | `enip_pycomm3` |
+| `9999995` | 3 | ENIP ListServices request | — |
+| `9999996` | 3 | at least 3 Get_Attribute_Single on the EtherNet/IP Security object (`0x5E`) in 2 s | — |
+| `9999997` | 1 | correlation: ListServices after a pycomm3 session and a ListIdentity burst from the same IP pair | — |
 
-`9999992` et `9999995` sont génériques : un IHM ou un outil d'ingénierie envoie
-aussi ces requêtes, donc elles ne portent pas le nom d'OIDA. `9999997` est
-l'empreinte d'OIDA. Les flags utilisent des `xbits` avec `track ip_pair`, parce
-qu'OIDA répartit son exécution sur plusieurs connexions TCP.
+`9999992` and `9999995` are generic: an HMI or an engineering tool also sends
+these requests, so they do not carry OIDA's name. `9999997` is
+OIDA's fingerprint. The flags use `xbits` with `track ip_pair`, because
+OIDA spreads its run over several TCP connections.
 
 ---
-## Captures de référence
+## Reference captures
 
-Toutes les captures ont été faites en loopback (`tcpdump -i lo`) contre le lab
-OIDA (`python3 services.py up ethernetip`), avec OIDA 1.0.6.
+All captures were made on loopback (`tcpdump -i lo`) against the OIDA
+lab (`python3 services.py up ethernetip`), with OIDA 1.0.6.
 
-| Capture | Commande OIDA | Port |
+| Capture | OIDA command | Port |
 | --- | --- | --- |
 | `pcap/oida_enip_list_services_1.pcap` / `_2.pcap` | `oida ethernetip localhost --list-services` | 44818 (mock) |
 | `pcap/oida_enip_list_services_conpot.pcap` | `oida ethernetip localhost -p 44823 --list-services` | 44823 (Conpot) |
 | `pcap/oida_enip_list_services_opener.pcap` | `oida ethernetip localhost -p 44819 --list-services` | 44819 (OpENer) |
-| `pcap/oida_enip_default.pcap` | `oida ethernetip localhost` (sans `--list-services`, test négatif) | 44818 (mock) |
+| `pcap/oida_enip_default.pcap` | `oida ethernetip localhost` (without `--list-services`, negative test) | 44818 (mock) |
 
 <details>
-<summary>Sorties OIDA correspondantes (cliquer pour afficher)</summary>
+<summary>Corresponding OIDA outputs (click to show)</summary>
 
-<img src="img/oida_cmd_mock.png" width="600" alt="Commande mock --list-services">
-<img src="img/oida_cmd_conpot.png" width="600" alt="Commande Conpot">
-<img src="img/oida_cmd_opener.png" width="600" alt="Commande OpENer">
-<img src="img/oida_cmd_negatif.png" width="600" alt="Commande test négatif">
+<img src="img/oida_cmd_mock.png" width="600" alt="Mock command --list-services">
+<img src="img/oida_cmd_conpot.png" width="600" alt="Conpot command">
+<img src="img/oida_cmd_opener.png" width="600" alt="OpENer command">
+<img src="img/oida_cmd_negatif.png" width="600" alt="Negative test command">
 
 </details>
 
 ---
 ## 6. Validation
 
-Suricata 8.0.8. Le parseur ENIP doit être activé et connaître les ports du lab :
+Suricata 8.0.8. The ENIP parser must be enabled and know the lab ports:
 
 ```bash
 for f in pcap/*.pcap; do
@@ -176,7 +176,7 @@ for f in pcap/*.pcap; do
 done
 ```
 
-Alertes par SID :
+Alerts per SID:
 
 | SID | `_1` (mock) | `_2` (mock) | Conpot | OpENer |
 | --- | --- | --- | --- | --- |
@@ -187,20 +187,20 @@ Alertes par SID :
 | `9999996` | 1 | 1 | 0 | 0 |
 | `9999997` | 1 | 1 | 1 | 1 |
 
-![Alertes par SID](img/suricata_alerts_per_sid.png)
+![Alerts per SID](img/suricata_alerts_per_sid.png)
 
-La corrélation se déclenche sur les trois équipements. `9999996` ne se déclenche
-que sur le mock OIDA, comme prévu d'après la section 4.
+The correlation fires on all three devices. `9999996` only fires
+on the OIDA mock, as expected from section 4.
 
-`--runmode single` est nécessaire pour le rejeu : avec deux threads de travail,
-Suricata inspecte la connexion ListServices avant la session et la rafale, et
-`9999997` a été manqué sur deux captures sur quatre.
+`--runmode single` is required for replay: with two worker threads,
+Suricata inspects the ListServices connection before the session and the burst, and
+`9999997` was missed on two captures out of four.
 
-### Test négatif
+### Negative test
 
-`pcap/oida_enip_default.pcap` : `oida ethernetip localhost`, sans `--list-services`.
+`pcap/oida_enip_default.pcap`: `oida ethernetip localhost`, without `--list-services`.
 
-| SID | Alertes |
+| SID | Alerts |
 | --- | --- |
 | `9999992` | 3 |
 | `9999993` | 1 |
@@ -209,64 +209,64 @@ Suricata inspecte la connexion ListServices avant la session et la rafale, et
 | `9999996` | 1 |
 | `9999997` | 0 |
 
-Sans `--list-services`, OIDA n'ouvre pas la connexion ListServices : `9999995` et
-`9999997` restent muettes. Le reste de l'exécution ne change pas : session
-pycomm3 (`9999994`), trois ListIdentity (`9999992`) envoyés ici en 0,8 s, donc
-dans la fenêtre de 2 s de `9999993`, et lectures de l'objet `0x5E` (`9999996`).
-La corrélation dépend donc bien de `--list-services`.
+Without `--list-services`, OIDA does not open the ListServices connection: `9999995` and
+`9999997` stay silent. The rest of the run does not change: pycomm3
+session (`9999994`), three ListIdentity (`9999992`) sent here in 0.8 s, so
+within the 2 s window of `9999993`, and reads of the `0x5E` object (`9999996`).
+So the correlation does depend on `--list-services`.
 
-![fast.log du test négatif](img/suricata_test_negatif.png)
+![fast.log of the negative test](img/suricata_test_negatif.png)
 
 
-### Trafic légitime (faux positifs)
+### Legitimate traffic (false positives)
 
-Captures EtherNet/IP qui ne viennent pas d'OIDA, placées dans `legit/` (dépôt CISA
-`icsnpp-enip`, dossier `testing/traces/`). Même commande que ci-dessus, avec
-`legit/*` à la place de `pcap/*.pcap`. Rejoué avec Suricata 8.0.8, comme les tests
-ci-dessus : les règles se chargent sans erreur et les captures d'attaque du
-tableau redonnent les mêmes SID.
+EtherNet/IP captures that do not come from OIDA, placed in `legit/` (CISA
+`icsnpp-enip` repository, `testing/traces/` folder). Same command as above, with
+`legit/*` instead of `pcap/*.pcap`. Replayed with Suricata 8.0.8, like the tests
+above: the rules load without errors and the attack captures of the
+table give the same SIDs again.
 
-| Capture | Contenu ENIP (tshark) | Alertes |
+| Capture | ENIP content (tshark) | Alerts |
 | --- | --- | --- |
-| `enip_cip_example.pcap` | 93 Ko : 1 ListIdentity en requête (`10.1.1.167` vers `10.1.1.164:44818`, trame 371) avec sa réponse, 267 SendUnitData | `9999992` (1) |
-| `malformed_request_paths.pcapng` | 904 octets, aucune commande ENIP décodée par tshark | aucune |
-| `multiple_service_packet_cip.pcapng` | 344 octets, 1 SendUnitData | aucune |
-| `set_attribute_single_service_cip.pcapng` | 500 octets, 1 SendUnitData | aucune |
+| `enip_cip_example.pcap` | 93 KB: 1 ListIdentity request (`10.1.1.167` to `10.1.1.164:44818`, frame 371) with its reply, 267 SendUnitData | `9999992` (1) |
+| `malformed_request_paths.pcapng` | 904 bytes, no ENIP command decoded by tshark | none |
+| `multiple_service_packet_cip.pcapng` | 344 bytes, 1 SendUnitData | none |
+| `set_attribute_single_service_cip.pcapng` | 500 bytes, 1 SendUnitData | none |
 
-`9999993`, `9999994`, `9999995`, `9999996` et `9999997` ne se déclenchent sur aucune
-des quatre captures. Seule `9999992` alerte, sur le ListIdentity d'un client
-légitime : c'est le faux positif attendu pour une règle qui ne regarde qu'un
-message de découverte.
+`9999993`, `9999994`, `9999995`, `9999996` and `9999997` fire on none
+of the four captures. Only `9999992` alerts, on the ListIdentity of a legitimate
+client: this is the expected false positive for a rule that only looks at one
+discovery message.
 
-Les fast.log de chaque rejeu sont dans [`evidence/`](evidence/).
+The fast.log files of each replay are in [`evidence/`](evidence/).
 
 ---
 
-## 7. Limites
+## 7. Limitations
 
-- ListIdentity et ListServices sont des requêtes légitimes, donc `9999992` et
-  `9999995` se déclenchent sur du trafic normal. Seule la corrélation vise à
-  identifier OIDA.
-- `_pycomm_` identifie la bibliothèque pycomm3, donc tout outil construit dessus
-  pose `9999994`.
-- `9999996` dépend de l'équipement. OIDA ne lit les objets de sécurité que si la
-  connexion CIP s'ouvre, ce qui n'arrive jamais contre Conpot.
-- La corrélation est sensible au timing, car elle repose sur des xbits posés
-  avant que la requête ListServices soit inspectée.
-- Faux positif mesuré : `9999992` se déclenche sur un ListIdentity légitime
-  (`legit/enip_cip_example.pcap`, trame 371). Les règles de corrélation
-  (`9999993`, `9999994`, `9999997`) restent silencieuses sur les quatre captures
-  légitimes.
-- Le jeu de test légitime est très petit. Une seule capture contient du trafic
-  réel, avec un seul ListIdentity : la rafale de `9999993` (trois requêtes en
-  2 s) et le contexte `_pycomm_` de `9999994` ne sont donc pas vraiment mis à
-  l'épreuve. Les trois autres captures contiennent au plus un message. Le taux
-  de faux positifs sur du trafic réel n'est pas mesuré.
+- ListIdentity and ListServices are legitimate requests, so `9999992` and
+  `9999995` fire on normal traffic. Only the correlation aims to
+  identify OIDA.
+- `_pycomm_` identifies the pycomm3 library, so any tool built on it
+  sets off `9999994`.
+- `9999996` depends on the device. OIDA only reads the security objects if the
+  CIP connection opens, which never happens against Conpot.
+- The correlation is sensitive to timing, because it relies on xbits set
+  before the ListServices request is inspected.
+- Measured false positive: `9999992` fires on a legitimate ListIdentity
+  (`legit/enip_cip_example.pcap`, frame 371). The correlation rules
+  (`9999993`, `9999994`, `9999997`) stay silent on the four legitimate
+  captures.
+- The legitimate test set is very small. Only one capture contains real
+  traffic, with a single ListIdentity: the `9999993` burst (three requests in
+  2 s) and the `_pycomm_` context of `9999994` are therefore not really put to
+  the test. The other three captures contain at most one message. The
+  false positive rate on real traffic is not measured.
 
 ---
 
 ## 8. MITRE ATT&CK for ICS
 
-Couche Navigator : [`attack-navigator/oida_enip_list_services_layer.json`](attack-navigator/oida_enip_list_services_layer.json)
+Navigator layer: [`attack-navigator/oida_enip_list_services_layer.json`](attack-navigator/oida_enip_list_services_layer.json)
 (T0846 Remote System Discovery, T0888 Remote System Information Discovery).
 
