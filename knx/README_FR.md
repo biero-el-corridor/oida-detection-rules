@@ -1,85 +1,85 @@
-# KNXnet/IP - OIDA capability map
+# KNXnet/IP - carte des capacités OIDA
 
-OIDA's KNX engine (xknx) against KNXnet/IP on UDP/TCP 3671. This page maps the
-`oida knx` command surface; the per-command detection notes live in the
-fingerprint subfolders.
+Version française de [`README.md`](README.md) (la version anglaise fait foi).
 
-Reference version: OIDA 1.0.6 (install the xknx dependency with
-`pip install "oida-ics[knx]"`). KNX has no encryption and no authentication
-at the protocol level; OIDA prints both warnings on every run.
+Le moteur KNX d'OIDA (xknx) face à KNXnet/IP sur UDP/TCP 3671. Cette page
+décrit la surface de commande `oida knx` ; les notes de détection par commande
+sont dans les sous-dossiers d'empreintes.
 
-## Contents
+Version de référence : OIDA 1.0.6 (installer la dépendance xknx avec
+`pip install "oida-ics[knx]"`). KNX n'a ni chiffrement ni authentification au
+niveau protocole ; OIDA affiche les deux avertissements à chaque run.
 
-| Path | Content |
-| --- | --- |
-| [`oida-gateway-scan-tcp/`](oida-gateway-scan-tcp/) | fingerprint for `oida knx <IP> -p 3671 --gateway-scan --tcp` |
-| [`oida-gateway-scan-tcp/README.md`](oida-gateway-scan-tcp/README.md) | PDU sequence, rule table, validation |
-| [`oida-gateway-scan-tcp/oida_knx_gateway_scan.rules`](oida-gateway-scan-tcp/oida_knx_gateway_scan.rules) | Suricata rules |
-| [`oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng`](oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng) | reference capture, 3256 packets |
-
-## Autres outils
+## Contenu
 
 | Chemin | Contenu |
 | --- | --- |
-| [`nmap-gateway-scan/`](nmap-gateway-scan/) | empreinte des scripts NSE stock de Nmap `knx-gateway-discover` / `knx-gateway-info` |
+| [`oida-gateway-scan-tcp/`](oida-gateway-scan-tcp/) | empreinte de `oida knx <IP> -p 3671 --gateway-scan --tcp` |
+| [`oida-gateway-scan-tcp/README.md`](oida-gateway-scan-tcp/README.md) | séquence PDU, table des règles, validation |
+| [`oida-gateway-scan-tcp/oida_knx_gateway_scan.rules`](oida-gateway-scan-tcp/oida_knx_gateway_scan.rules) | règles Suricata |
+| [`oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng`](oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng) | capture de référence, 3256 paquets |
+| [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | même attaque via un tunnel UDP (lab bridge) |
+| [`nmap-gateway-scan/`](nmap-gateway-scan/) | empreinte des scripts NSE standard de Nmap `knx-gateway-discover` / `knx-gateway-info` |
 
-## Command surface
+## Surface de commande
 
-### Connection
+### Connexion
 
-| Option | Meaning | Default |
+| Option | Signification | Défaut |
 | --- | --- | --- |
-| `-p/--port` | KNXnet/IP port | `3671` |
-| `-t/--timeout` | connection timeout (s) | `5.0` |
-| `--tcp` | TCP tunneling instead of UDP tunneling | UDP |
-| `--no-nat` | disable NAT mode (explicit local IP in requests) | NAT on |
-| `--interface` | bind discovery to a local interface or IPv4 | auto |
+| `-p/--port` | port KNXnet/IP | `3671` |
+| `-t/--timeout` | timeout de connexion (s) | `5.0` |
+| `--tcp` | tunneling TCP au lieu du tunneling UDP | UDP |
+| `--no-nat` | désactive le mode NAT (IP locale explicite dans les requêtes) | NAT actif |
+| `--interface` | lie la découverte à une interface locale ou une IPv4 | auto |
 
-UDP tunneling is rejected by many IP routers and by loopback/NAT'd targets;
-`--tcp` is the reliable mode there.
+Le tunneling UDP est refusé par beaucoup de routeurs IP et par les cibles
+loopback/NAT ; `--tcp` est le mode fiable dans ces cas. Sur un réseau de labo
+routable (bridge podman), le tunneling UDP fonctionne avec `--no-nat`
+(voir `oida-gateway-scan-udp/`).
 
 ### Reconnaissance
 
-| Option | Capability |
+| Option | Capacité |
 | --- | --- |
-| `--gateway-scan` | discover KNX/IP gateways: multicast SEARCH_REQUEST, unicast DESCRIPTION_REQUEST, then device scan |
-| `--bus-scan` | sweep bus devices and listen for traffic |
-| `--listen` / `-L SECONDS` | passive monitor, no probes |
-| `-r/--scan-range` | custom individual-address range (e.g. `1.1.1-1.1.255`) |
-| `--serial-scan`, `--domain-serial` | locate a device by serial / domain address |
-| `--slow-scan` | slow individual-address check |
+| `--gateway-scan` | découvre les passerelles KNX/IP : SEARCH_REQUEST multicast, DESCRIPTION_REQUEST unicast, puis scan des devices |
+| `--bus-scan` | balaye les devices du bus et écoute le trafic |
+| `--listen` / `-L SECONDS` | monitoring passif, sans sondes |
+| `-r/--scan-range` | plage d'adresses individuelles personnalisée (ex. `1.1.1-1.1.255`) |
+| `--serial-scan`, `--domain-serial` | localise un device par numéro de série / adresse de domaine |
+| `--slow-scan` | vérification lente des adresses individuelles |
 
-### Device operations
+### Opérations sur les devices
 
-| Option | Capability | Writes |
+| Option | Capacité | Écritures |
 | --- | --- | --- |
-| `--device-info` | descriptor, serial, manufacturer | no |
-| `--firmware-info` | firmware and BCU information | no |
-| `--enumerate-objects`, `--vendor-objects` | interface objects, vendor range 200-255 | no |
-| `--prop-read`, `--prop-desc`, `--prop-dump` | interface object properties | no |
-| `--memory-dump`, `--memory-ext`, `--memory-user` | read memory ranges | no |
-| `--adc-read` | read ADC channel | no |
-| `--memory-write`, `--property-write`, `--fuzz-property` | write memory / property | `--confirm` |
-| `--group-write ADDR:VALUE` | write a group address | `--confirm` |
-| `--restart`, `--master-reset MODE` | reboot / master reset a BCU | `-i`, `--confirm` |
+| `--device-info` | descripteur, numéro de série, fabricant | non |
+| `--firmware-info` | informations firmware et BCU | non |
+| `--enumerate-objects`, `--vendor-objects` | objets d'interface, plage vendeur 200-255 | non |
+| `--prop-read`, `--prop-desc`, `--prop-dump` | propriétés des objets d'interface | non |
+| `--memory-dump`, `--memory-ext`, `--memory-user` | lecture de plages mémoire | non |
+| `--adc-read` | lecture d'un canal ADC | non |
+| `--memory-write`, `--property-write`, `--fuzz-property` | écriture mémoire / propriété | `--confirm` |
+| `--group-write ADDR:VALUE` | écriture d'une adresse de groupe | `--confirm` |
+| `--restart`, `--master-reset MODE` | reboot / master reset d'un BCU | `-i`, `--confirm` |
 
-### Authentication (BCU keys)
+### Authentification (clés BCU)
 
-| Option | Capability | Writes |
+| Option | Capacité | Écritures |
 | --- | --- | --- |
-| `--auth-test [KEY]`, `--key-file`, `--key-range` | test BCU keys (default factory key `FFFFFFFF`) | probe |
-| `--key-write KEY:LEVEL` | write a BCU key | DANGEROUS |
+| `--auth-test [KEY]`, `--key-file`, `--key-range` | test de clés BCU (clé usine par défaut `FFFFFFFF`) | sonde |
+| `--key-write KEY:LEVEL` | écriture d'une clé BCU | DANGEREUX |
 
-### Project files
+### Fichiers projet
 
-| Option | Capability |
+| Option | Capacité |
 | --- | --- |
-| `--knxproj FILE` with `--knxproj-password` / `--knxproj-wordlist` / `--knxproj-hash` | decrypt and parse ETS project files |
+| `--knxproj FILE` avec `--knxproj-password` / `--knxproj-wordlist` / `--knxproj-hash` | déchiffre et parse les fichiers projet ETS |
 
-## Fingerprints
+## Empreintes
 
-| Command | Subfolder | Detection |
+| Commande | Sous-dossier | Détection |
 | --- | --- | --- |
-| `oida knx <IP> -p 3671 --gateway-scan --tcp` | [`oida-gateway-scan-tcp/`](oida-gateway-scan-tcp/) | CONNECT_REQUEST, DeviceDescriptorRead sweep, gateway DESCRIPTION_REQUEST, correlated by xbits |
+| `oida knx <IP> -p 3671 --gateway-scan --tcp` | [`oida-gateway-scan-tcp/`](oida-gateway-scan-tcp/) | CONNECT_REQUEST, balayage DeviceDescriptorRead, DESCRIPTION_REQUEST de la passerelle, corrélés par xbits |
 | `oida knx <IP> -p 3671 --gateway-scan --no-nat` (UDP, lab bridge) | [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | idem en tunnel UDP, port data éphémère, cEMI `2E 00 B0 60`, SIDs 9999974-9999977 |
 | `nmap -sU -p 3671 --script knx-gateway-info` + `--script knx-gateway-discover` | [`nmap-gateway-scan/`](nmap-gateway-scan/) | trames `knx.query()` de 14 octets (`00 0E 08 01`) : SEARCH_REQUEST multicast + DESCRIPTION_REQUEST UDP, SIDs 9999970-9999973 |
