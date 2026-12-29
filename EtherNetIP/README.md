@@ -24,6 +24,8 @@ A plain `oida ethernetip <target>` already opens the pycomm3 session (identity,
 CIP security check, Port objects) and two raw ListIdentity
 connections. The behaviour of `--list-services` is described in
 [`list-services/README.md`](list-services/README.md).
+The CIP Security inspection observed with `--dump-security` is described in
+[`dump-security/README.md`](dump-security/README.md).
 
 ## Contents
 
@@ -33,6 +35,10 @@ connections. The behaviour of `--list-services` is described in
 | [`list-services/README.md`](list-services/README.md) | connections, ENIP/CIP sequence, tests on 3 devices, rules, validation |
 | [`list-services/oida_enip_list_services.rules`](list-services/oida_enip_list_services.rules) | Suricata rules, SID `9999992`-`9999997` |
 | [`list-services/pcap/`](list-services/pcap/) | reference captures (OIDA mock, Conpot, OpENer) |
+| [`dump-security/`](dump-security/) | fingerprint of `oida ethernetip <target> --dump-security` |
+| [`dump-security/README.md`](dump-security/README.md) | pycomm3 session, CIP sequence, rules and validation |
+| [`dump-security/oida_enip_dump_security.rules`](dump-security/oida_enip_dump_security.rules) | Suricata rules, SID `9999801`-`9999810` |
+| [`dump-security/pcap/`](dump-security/pcap/) | reference captures and controls, including client and server views |
 
 ## The commands
 
@@ -105,13 +111,17 @@ refused without `--confirm`:
 | Command | Subfolder | Detection |
 | --- | --- | --- |
 | `oida ethernetip <target> --list-services` | [`list-services/`](list-services/) | 6 rules: ListIdentity, ListIdentity burst, pycomm3 session, ListServices, read of the EtherNet/IP Security object, correlation `9999997` |
+| `oida ethernetip <target> --dump-security` | [`dump-security/`](dump-security/) | 10 rules: four connected CIP State reads, ordered correlation on one TCP flow (`9999809`) and a certificate read request (`9999810`) |
 
-SID `9999992`-`9999997`.
+List Services uses SID `9999992`-`9999997`.
+Dump Security uses SID `9999801`-`9999810`.
 
 ## References
 
 - [`list-services/README.md`](list-services/README.md) — behaviour,
   raw connections and pycomm3 session, tests on several devices, rules.
+- [`dump-security/README.md`](dump-security/README.md) — connected CIP reads,
+  pycomm3 exchanges, correlation, replay and limitations.
 - OIDA source code: `src/oida/protocols/ethernetip/constants.py`,
   `mixins/discovery.py`, `mixins/enip_commands.py`, `scanner.py`.
 - Suricata ENIP/CIP keywords:
