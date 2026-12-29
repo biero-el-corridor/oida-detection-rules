@@ -108,3 +108,11 @@ capture dure 304 s pour seulement 30 adresses balayées ; le scan TCP complet
   CONNECT + rafale de sondes (9999977) reste le signal fort.
 
 Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).
+
+## MITRE ATT&CK ICS
+
+[`attack_navigator_layer.json`](attack_navigator_layer.json) (matrice ICS,
+tactique Discovery) : T0840 (ouverture du tunnel UDP + balayage du bus), T0846
+(balayage DeviceDescriptorRead des adresses 1.1.1-1.1.255), T0846.003
+(SEARCH_REQUEST multicast de la phase de découverte), T0888 (DESCRIPTION_REQUEST,
+informations de la passerelle). À importer dans ATT&CK Navigator.

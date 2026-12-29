@@ -114,3 +114,11 @@ capture lasts 304 s for only 30 swept addresses; the full TCP scan
   burst combination (9999977) remains the strong signal.
 
 Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).
+
+## MITRE ATT&CK ICS
+
+[`attack_navigator_layer.json`](attack_navigator_layer.json) (ICS matrix,
+Discovery tactic): T0840 (UDP tunnel opening + bus sweep), T0846 (DeviceDescriptorRead
+sweep of addresses 1.1.1-1.1.255), T0846.003 (multicast SEARCH_REQUEST of the
+discovery phase), T0888 (DESCRIPTION_REQUEST, gateway information). Import it in
+ATT&CK Navigator.
