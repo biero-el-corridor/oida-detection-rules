@@ -1,5 +1,7 @@
 # KNXnet/IP - OIDA capability map
 
+English version. French version: [`README_FR.md`](README_FR.md).
+
 OIDA's KNX engine (xknx) against KNXnet/IP on UDP/TCP 3671. This page maps the
 `oida knx` command surface; the per-command detection notes live in the
 fingerprint subfolders.
@@ -16,12 +18,8 @@ at the protocol level; OIDA prints both warnings on every run.
 | [`oida-gateway-scan-tcp/README.md`](oida-gateway-scan-tcp/README.md) | PDU sequence, rule table, validation |
 | [`oida-gateway-scan-tcp/oida_knx_gateway_scan.rules`](oida-gateway-scan-tcp/oida_knx_gateway_scan.rules) | Suricata rules |
 | [`oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng`](oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng) | reference capture, 3256 packets |
-
-## Autres outils
-
-| Chemin | Contenu |
-| --- | --- |
-| [`nmap-gateway-scan/`](nmap-gateway-scan/) | empreinte des scripts NSE stock de Nmap `knx-gateway-discover` / `knx-gateway-info` |
+| [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | same attack over a UDP tunnel (bridge lab) |
+| [`nmap-gateway-scan/`](nmap-gateway-scan/) | fingerprint of the stock Nmap NSE scripts `knx-gateway-discover` / `knx-gateway-info` |
 
 ## Command surface
 
@@ -36,7 +34,8 @@ at the protocol level; OIDA prints both warnings on every run.
 | `--interface` | bind discovery to a local interface or IPv4 | auto |
 
 UDP tunneling is rejected by many IP routers and by loopback/NAT'd targets;
-`--tcp` is the reliable mode there.
+`--tcp` is the reliable mode there. On a routable lab network (podman bridge),
+UDP tunneling works with `--no-nat` (see `oida-gateway-scan-udp/`).
 
 ### Reconnaissance
 
@@ -81,5 +80,5 @@ UDP tunneling is rejected by many IP routers and by loopback/NAT'd targets;
 | Command | Subfolder | Detection |
 | --- | --- | --- |
 | `oida knx <IP> -p 3671 --gateway-scan --tcp` | [`oida-gateway-scan-tcp/`](oida-gateway-scan-tcp/) | CONNECT_REQUEST, DeviceDescriptorRead sweep, gateway DESCRIPTION_REQUEST, correlated by xbits |
-| `oida knx <IP> -p 3671 --gateway-scan --no-nat` (UDP, lab bridge) | [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | idem en tunnel UDP, port data éphémère, cEMI `2E 00 B0 60`, SIDs 9999974-9999977 |
-| `nmap -sU -p 3671 --script knx-gateway-info` + `--script knx-gateway-discover` | [`nmap-gateway-scan/`](nmap-gateway-scan/) | trames `knx.query()` de 14 octets (`00 0E 08 01`) : SEARCH_REQUEST multicast + DESCRIPTION_REQUEST UDP, SIDs 9999970-9999973 |
+| `oida knx <IP> -p 3671 --gateway-scan --no-nat` (UDP, bridge lab) | [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | same over a UDP tunnel, ephemeral data port, cEMI `2E 00 B0 60`, SIDs 9999974-9999977 |
+| `nmap -sU -p 3671 --script knx-gateway-info` + `--script knx-gateway-discover` | [`nmap-gateway-scan/`](nmap-gateway-scan/) | 14-byte `knx.query()` frames (`00 0E 08 01`): multicast SEARCH_REQUEST + UDP DESCRIPTION_REQUEST, SIDs 9999970-9999973 |
