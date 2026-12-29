@@ -112,3 +112,5 @@ capture lasts 304 s for only 30 swept addresses; the full TCP scan
   do not filter 0420 probes on port 3671.
 - ETS and HMIs also send SEARCH/DESCRIPTION over UDP; the CONNECT + probe
   burst combination (9999977) remains the strong signal.
+
+Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).

@@ -106,3 +106,5 @@ capture dure 304 s pour seulement 30 adresses balayées ; le scan TCP complet
   des ports éphémères : ne pas filtrer sur le port 3671 pour les sondes 0420.
 - ETS et les IHM envoient aussi SEARCH/DESCRIPTION en UDP ; la combinaison
   CONNECT + rafale de sondes (9999977) reste le signal fort.
+
+Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).

@@ -203,3 +203,5 @@ Plusieurs labs permettraient de valider le tunneling UDP de bout en bout :
 Dans chacun de ces cas, refaire la capture sur l'interface concernée et
 rejouer les règles : le SID 9999963 (SEARCH_REQUEST multicast), absent de notre
 capture `lo`, devrait enfin apparaître.
+
+Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).
