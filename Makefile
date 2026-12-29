@@ -8,7 +8,8 @@ RULES := oida_detection.rules
 S7 := s7comm/s7 -i/oida_s7_-i_detection.rules
 OPCUA := OPC-UA/get-endpoint/oida_opcua_get_endpoints.rules
 COAP := coap/methods/oida_coap_methods.rules
-ENIP := EtherNetIP/list-services/oida_enip_list_services.rules
+ENIP_LIST_SERVICES := EtherNetIP/list-services/oida_enip_list_services.rules
+ENIP_DUMP_SECURITY := EtherNetIP/dump-security/oida_enip_dump_security.rules
 KNX_TCP := knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules
 KNX_UDP := knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules
 KNX_NMAP := knx/nmap-gateway-scan/nmap_knx_nse.rules
@@ -43,8 +44,6 @@ rules:
 	  echo; echo; \
 	  cat "$(ENIP_DUMP_SECURITY)"; \
 	  cat "$(COAP)"; \
-	  echo; echo; \
-	  cat "$(ENIP)"; \
 	  echo; echo; \
 	  cat "$(KNX_TCP)"; \
 	  echo; echo; \
