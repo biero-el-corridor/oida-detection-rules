@@ -28,6 +28,7 @@ rules:
 	  echo '#   - OPC-UA/get-endpoint/oida_opcua_get_endpoints.rules'; \
 	  echo '#   - coap/methods/oida_coap_methods.rules'; \
 	  echo '#   - EtherNetIP/list-services/oida_enip_list_services.rules'; \
+	  echo '#   - EtherNetIP/dump-security/oida_enip_dump_security.rules'; \
 	  echo '#   - knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules'; \
 	  echo '#   - knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules'; \
 	  echo '#   - knx/nmap-gateway-scan/nmap_knx_nse.rules'; \
@@ -38,6 +39,9 @@ rules:
 	  echo; echo; \
 	  cat "$(OPCUA)"; \
 	  echo; echo; \
+	  cat "$(ENIP_LIST_SERVICES)"; \
+	  echo; echo; \
+	  cat "$(ENIP_DUMP_SECURITY)"; \
 	  cat "$(COAP)"; \
 	  echo; echo; \
 	  cat "$(ENIP)"; \
@@ -59,6 +63,10 @@ test-s7: rules
 	$(SURICATA) -r "s7comm/s7 -i/oida_-i_snap7.pcapng" -S $(RULES) -l /tmp/oida-test-s7 --runmode single -k none $(ENIP_SET)
 	@printf 'S7 SIDs: '; grep -o '\[1:[0-9]*' /tmp/oida-test-s7/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo
 
+test-enip-list-services: rules
+	@for f in EtherNetIP/list-services/pcap/*.pcap; do \
+	  rm -rf /tmp/oida-test-enip-list-services; mkdir -p /tmp/oida-test-enip-list-services; \
+	  $(SURICATA) -r "$$f" -S $(RULES) -l /tmp/oida-test-enip-list-services --runmode single -k none \
 test-coap: rules
 	@rm -rf /tmp/oida-test-coap; mkdir -p /tmp/oida-test-coap
 	$(SURICATA) -r coap/methods/oida_coap_methods.pcapng -S $(RULES) -l /tmp/oida-test-coap --runmode single -k none $(ENIP_SET)
@@ -70,7 +78,16 @@ test-enip: rules
 	  $(SURICATA) -r "$$f" -S $(RULES) -l /tmp/oida-test-enip --runmode single -k none $(ENIP_SET) \
 	    --set app-layer.protocols.enip.enabled=yes \
 	    --set app-layer.protocols.enip.detection-ports.dp=44818,44819,44823 >/dev/null 2>&1; \
-	  printf "ENIP SIDs ($$f): "; grep -o '\[1:[0-9]*' /tmp/oida-test-enip/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo; \
+	  printf "ENIP ListServices SIDs ($$f): "; grep -o '\[1:[0-9]*' /tmp/oida-test-enip-list-services/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo; \
+	done
+
+test-enip-dump-security: rules
+	@for f in EtherNetIP/dump-security/pcap/*.pcap EtherNetIP/dump-security/pcap/*.pcapng; do \
+	  rm -rf /tmp/oida-test-enip-dump-security; mkdir -p /tmp/oida-test-enip-dump-security; \
+	  $(SURICATA) -r "$$f" -S $(RULES) -l /tmp/oida-test-enip-dump-security --runmode single -k none \
+	    --set app-layer.protocols.enip.enabled=yes \
+	    --init-errors-fatal >/dev/null || exit $$?; \
+	  printf "ENIP Dump Security SIDs ($$f): "; grep -o '\[1:[0-9]*' /tmp/oida-test-enip-dump-security/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo; \
 	done
 
 test-knx: rules
