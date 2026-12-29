@@ -23,7 +23,7 @@ correlate several operations that belong to the same scan.
 | CoAP | [`coap/`](coap/) → [`methods/`](coap/methods/) | `oida coap <IP> -M --confirm` | rules + reference capture |
 | IEC 60870-5-104 | — | — | planned |
 | EtherNet/IP | [`EtherNetIP/`](EtherNetIP/) → [`list-services/`](EtherNetIP/list-services/) | `oida ethernetip <IP> --list-services` | rules + reference captures (3 devices) |
-| KNXnet/IP | [`knx/`](knx/) → [`oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/), [`oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/), [`nmap-gateway-scan/`](knx/nmap-gateway-scan/) | `oida knx <IP> -p 3671 --gateway-scan --tcp` et `--no-nat` (UDP, lab bridge) ; Nmap NSE `knx-gateway-discover`/`knx-gateway-info` | rules + reference captures |
+| KNXnet/IP | [`knx/`](knx/) → [`oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/), [`oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/), [`nmap-gateway-scan/`](knx/nmap-gateway-scan/) | `oida knx <IP> -p 3671 --gateway-scan --tcp` and `--no-nat` (UDP, podman bridge lab); Nmap NSE `knx-gateway-discover`/`knx-gateway-info` | rules + reference captures |
 
 Each protocol folder contains:
 
@@ -175,38 +175,43 @@ check-only, reversed-order and linear enumeration controls produced no
 correlation alert. See the [dump-security analysis](EtherNetIP/dump-security/README.md)
 for the pycomm3 exchanges, replay results and limitations, and the
 [MITRE ATT&CK ICS mapping](EtherNetIP/dump-security/mitre/README.md) for T0888.
-### KNXnet/IP : OIDA `--gateway-scan` (TCP et UDP) et Nmap NSE
+### KNXnet/IP: OIDA `--gateway-scan` (TCP and UDP) and Nmap NSE
 
-Trois empreintes KNXnet/IP, dossiers sous [`knx/`](knx/) :
+Three KNXnet/IP fingerprints, folders under [`knx/`](knx/):
 
-| Empreinte | Dossier | SIDs | Transport |
+| Fingerprint | Folder | SIDs | Transport |
 | --- | --- | --- | --- |
-| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999969 | tunnel TCP/3671, balayage 255 adresses |
-| OIDA `--gateway-scan --no-nat` (UDP) | [`knx/oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/) | 9999974-9999977 | tunnel UDP, lab bridge podman `knxlab`, port data éphémère |
-| Nmap NSE `knx-gateway-discover`/`info` | [`knx/nmap-gateway-scan/`](knx/nmap-gateway-scan/) | 9999970-9999973 | 2 requêtes core UDP (SEARCH multicast + DESCRIPTION) |
+| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999969 | TCP tunnel/3671, 255-address bus sweep |
+| OIDA `--gateway-scan --no-nat` (UDP) | [`knx/oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/) | 9999974-9999977 | UDP tunnel, podman bridge lab `knxlab`, ephemeral data port |
+| Nmap NSE `knx-gateway-discover`/`info` | [`knx/nmap-gateway-scan/`](knx/nmap-gateway-scan/) | 9999970-9999973 | 2 core UDP requests (multicast SEARCH + DESCRIPTION) |
 
-Rev 3 (durcissement anti-FP) : le content des règles inclut la longueur totale
-exacte de la trame (CONNECT 00 1A, sonde 00 14, SEARCH/DESCRIPTION 00 0E),
-ce qui élimine les faux positifs sur des payloads non-KNX.
-Rev 2 (retour de revue) : ports libérés (`any any`, ancrage sur la signature payload
-`06 10` + service, car KNXnet/IP peut tourner sur un port autre que 3671) ; les règles
-CONNECT (9999960, 9999974) passent en `noalert` (pose le xbit sans logger d'alerte,
-une ouverture de flux seule étant un signal faible) ; SEARCH conserve l'IP multicast
-224.0.23.12 (fixée par la spec) mais port libre. La règle 9999972 (sonde UDP vide)
-reste volontairement scopee sur 3671 : en `any any` elle alerterait sur tout
-datagramme UDP vide du réseau.
+Each folder ships a MITRE ATT&CK ICS Navigator layer (`attack_navigator_layer.json`).
 
-Fenêtre de rafale de 600 s (9999962, 9999976) : justifiée par la durée mesurée des
-scans — capture TCP = 1539 s (255 adresses avec timeouts), capture UDP = 304 s pour
-30 adresses. Une fenêtre de 60 s raterait le balayage réel.
+Rev 3 (anti-FP hardening): each rule's `content` includes the exact total frame
+length (CONNECT 00 1A, probe 00 14, SEARCH/DESCRIPTION 00 0E), which removes
+false positives on non-KNX payloads.
+Rev 2 (review feedback): ports freed (`any any`, anchoring on the payload
+signature `06 10` + service, since KNXnet/IP can run on a port other than 3671);
+CONNECT rules (9999960, 9999974) move to `noalert` (sets the xbit without
+logging an alert, a bare flow opening being a weak signal); SEARCH keeps the
+multicast IP 224.0.23.12 (fixed by the spec) but free port. Rule 9999972 (empty
+UDP probe) deliberately stays scoped to 3671: in `any any` it would alert on any
+empty UDP datagram on the network.
 
-Validation : `make test-knx`, `make test-knx-nmap`, `make test-knx-udp` (rejeu des
-captures de référence via le jeu global). Détails, dialogues client-serveur et
-spécificités UDP dans les README de chaque dossier.
+600 s burst window (9999962, 9999976): justified by the measured scan durations
+(TCP capture = 1539 s for 255 addresses with timeouts, UDP capture = 304 s for
+30 addresses). A 60 s window would miss the real sweep. The CONNECT xbit expires
+after 1800 s (rev 4) so that slow real scans still correlate.
 
-Bonus SIEM : [`siem/wazuh/`](siem/wazuh/) contient un décodeur JSON `eve.json` et
-14 règles Wazuh/OpenSearch (IDs 100100-100113, niveaux 5-12, mapping MITRE ATT&CK
-for ICS sur les corrélations) pour remonter ces alertes dans le dashboard.
+Validation: `make test-knx`, `make test-knx-nmap`, `make test-knx-udp` (replay of
+the reference captures against the global rule set). Details, client-server
+dialogues and UDP specifics in each folder's README.
+
+SIEM bonus: [`siem/wazuh/`](siem/wazuh/) contains 13 Wazuh/OpenSearch rules
+(IDs 100101-100114, levels 5-12, MITRE ATT&CK for ICS mapping on the
+correlations), hooked into Wazuh's native Suricata pipeline, plus a reproducible
+podman lab (`lab/run_lab.sh`) that validated all 13 rules end-to-end on Wazuh
+manager + agent 4.14.12.
 
 ## Design
 

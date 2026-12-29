@@ -37,9 +37,11 @@ des captures de référence via le jeu global). Détails, dialogues client-serve
 et spécificités UDP dans les README de chaque dossier (chaque dossier a son
 `README.md` en anglais et son `README_FR.md` en français).
 
-Bonus SIEM : [`siem/wazuh/`](siem/wazuh/) contient un décodeur JSON `eve.json`
-et 14 règles Wazuh/OpenSearch (IDs 100100-100113, niveaux 5-12, mapping MITRE
-ATT&CK for ICS sur les corrélations) pour remonter ces alertes dans le dashboard.
+Bonus SIEM : [`siem/wazuh/`](siem/wazuh/) contient 13 règles Wazuh/OpenSearch
+(IDs 100101-100114, niveaux 5-12, mapping MITRE ATT&CK for ICS sur les
+corrélations), raccrochées au pipeline Suricata natif de Wazuh, plus un lab
+podman reproductible (`lab/run_lab.sh`) qui a validé les 13 règles de bout en
+bout sur Wazuh manager + agent 4.14.12.
 
 ## Couverture KNX (extrait de la table du README principal)
 
