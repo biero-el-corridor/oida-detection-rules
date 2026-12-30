@@ -13,6 +13,18 @@ Reference: OIDA 1.0.6 (`oida-ics[knx]`, xknx), against the OIDA KNXnet/IP mock
 Reference capture: `oida_knx_gateway_scan.pcapng` (3256 packets, captured on
 `lo`, EN10MB linktype so Suricata can replay it offline).
 
+Capture scope: OIDA also sends multicast SEARCH_REQUEST_EXTENDED and
+SEARCH_REQUEST during discovery, but they leave through another interface and
+are not present in this `lo` pcap. The sequence below describes the command
+behaviour.
+
+Supplementary discovery capture: `oida_knx_tcp_discovery.pcapng` (10 UDP
+packets on the attacker container's `eth0`, EN10MB) and
+`oida_knx_tcp_discovery.txt`. It was recorded on `knxlab` with
+`oida knx 10.99.0.2 -p 3671 --gateway-scan --tcp -r 1.1.1-1.1.1 --timeout 2`
+(attacker 10.99.0.10, mock 10.99.0.2). It contains both multicast request
+types, DESCRIPTION_REQUEST and the gateway responses.
+
 For the full `oida knx` command surface, see the protocol capability map in
 [`../README.md`](../README.md). This page only covers the `--gateway-scan`
 fingerprint and its Suricata rules.
@@ -27,8 +39,8 @@ fingerprint and its Suricata rules.
    `L_Data.req` frame with APCI `0x0080` (`A_DeviceDescriptor_Read`).
 3. Queries the gateway itself with `DESCRIPTION_REQUEST` (0x0203): name,
    MAC address, serial number, KNX address, supported services.
-4. Looks for KNX/IP gateways via **multicast**: `SEARCH_REQUEST`
-   (0x0201) to 224.0.23.12:3671.
+4. Looks for KNX/IP gateways via **multicast**: `SEARCH_REQUEST_EXTENDED`
+   (0x020B) and `SEARCH_REQUEST` (0x0201) to 224.0.23.12:3671.
 
 KNX has neither encryption nor authentication: every frame is plaintext, so
 the whole behaviour is visible on the wire.
@@ -59,6 +71,8 @@ sequenceDiagram
     G-->>O: DESCRIPTION_RESPONSE (0x0204) name, MAC, serial, services
 
     Note over O,G: 2. Gateway discovery (UDP multicast)
+    O->>G: SEARCH_REQUEST_EXTENDED (0x020B) -> 224.0.23.12:3671
+    G-->>O: SEARCH_RESPONSE_EXTENDED (0x020C)
     O->>G: SEARCH_REQUEST (0x0201) -> 224.0.23.12:3671
     G-->>O: SEARCH_RESPONSE (0x0202)
 
@@ -126,25 +140,39 @@ Rev 2 (review feedback): ports freed, CONNECT in `noalert` (xbit only).
 | `9999961` | scan probe: TUNNELING_REQUEST `06 10 04 20 00 14`, cEMI `11 00 B0 60`, APCI `00 80`, free port; sets `xbits knx_scan_probe` | 3 | 261 |
 | `9999962` | same probe with `threshold`: >= 20 probes in 600 s from one source | 2 | 3 |
 | `9999963` | SEARCH_REQUEST `06 10 02 01 00 0E` to 224.0.23.12, free port (UDP multicast); sets `xbits knx_search` | 3 | absent from the `lo` capture |
+| `9999966` | SEARCH_REQUEST_EXTENDED `06 10 02 0B 00 14` + HPAI `08 01` + SRP `06 04 01 02 06 07`, multicast, free port | 3 | 0 on the `lo` pcap; 1 on the UDP and TCP discovery pcaps |
 | `9999964` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` TCP, free port | 3 | 0 (this capture uses UDP) |
 | `9999965` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` UDP, free port | 3 | 1 |
-| `9999969` | correlation: `knx_tcp_connect` AND `knx_scan_probe` on the same IP pair, limited to 1 alert / 60 s | 1 | 2 |
+| `9999969` | correlation: `knx_tcp_connect` AND `knx_scan_probe` on the same IP pair, limited to 1 alert / 60 s | 1 | 26 |
 
 Validation (Suricata 7.0.10, offline replay of the reference capture):
 
 ```bash
+cat knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+  knx/nmap-gateway-scan/nmap_knx_nse.rules > /tmp/oida-knx.rules
+rm -rf /tmp/suri-knx && mkdir -p /tmp/suri-knx
 suricata -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng \
-  -S knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  -S /tmp/oida-knx.rules \
   -l /tmp/suri-knx --runmode single -k none
-grep -o '999996.' /tmp/suri-knx/eve.json | sort | uniq -c
+grep -oE '99999(6[0-9]|7[0-9])' /tmp/suri-knx/eve.json | sort | uniq -c
 ```
 
-Observed (rev 2+, global rule set `make test-knx`): `9999961` x261,
-`9999962` x3, `9999965` x1, `9999969` x2. `9999960` no longer logs
-(noalert, xbit only). Counts are high because a capture on `lo` contains
-both directions of every packet. The 600 s window on `9999962` is justified
-by the measured scan duration: this capture lasts 1539 s (255 addresses
-swept with their timeouts), so a 60 s window would miss the real sweep.
+Observed (current rules, complete KNX rule set): `9999961` x261,
+`9999962` x3, `9999965` x1, `9999969` x26, plus Nmap rule `9999971` x1
+(same DESCRIPTION_REQUEST shape). `9999960` no longer logs (noalert, xbit
+only). Counts are high because a capture on `lo` contains both directions of
+every packet. Correlation 9999969 is limited to 1 alert / 60 s per IP pair:
+26 alerts over the 1539 s capture. The 600 s window on `9999962` is justified
+by the measured scan duration (255 addresses swept with their timeouts), so
+a 60 s window would miss the real sweep.
+
+## Supplementary discovery validation
+
+`make test-knx-discovery` replays the 10-packet `eth0` capture with the global
+rule set. Observed: `9999963` x1, `9999965` x1, `9999966` x1, `9999970` x1,
+`9999971` x1, `9999973` x1. This capture proves both multicast request types
+in TCP mode and exercises the new rule 9999966.
 
 ## False positives
 
@@ -166,8 +194,13 @@ MITRE ATT&CK Navigator layer (ICS matrix):
 | --- | --- |
 | T0840 Network Connection Enumeration | the tunnel and bus sweep map communications |
 | T0846 Remote System Discovery | DeviceDescriptorRead sweep on 1.1.1-1.1.255 |
-| T0846.003 Multicast Discovery | SEARCH_REQUEST to 224.0.23.12:3671 |
-| T0888 Remote System Information Discovery | DESCRIPTION_REQUEST (name, MAC, serial, services) |
+| T0846.003 Multicast Discovery | SEARCH_REQUEST_EXTENDED and SEARCH_REQUEST to 224.0.23.12:3671 |
+| T0888 Remote System Information Discovery | DESCRIPTION_REQUEST over UDP (name, MAC, serial, services) |
+
+The multicast requests leave through another interface and are absent from
+the `lo` TCP pcap. They are present in the supplementary TCP discovery pcap
+and in the UDP `eth0` capture. Rule 9999963 is absent from the main TCP pcap;
+rule 9999966 fires once on both discovery pcaps.
 
 ## Lab notes (failures kept as proof of work)
 
@@ -205,4 +238,9 @@ In each case, recapture on the relevant interface and replay the rules: SID
 9999963 (multicast SEARCH_REQUEST), absent from our `lo` capture, should finally
 appear.
 
-Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).
+## Counting method
+
+Alerts are counted in `eve.json` (field `signature_id`) after `make test-knx`
+with the global rule set. On `lo`, each packet is seen in both directions: do
+not add directions together. Gateway-to-client 0420 frames (bus indications,
+cEMI 2E) do not match the client probe rule (cEMI 11).

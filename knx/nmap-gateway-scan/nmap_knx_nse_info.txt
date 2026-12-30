@@ -1,8 +1,53 @@
-Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-11 09:06 CET
-Nmap scan report for 127.0.0.1
-Host is up.
+Nmap scan report for knx-udp-lab (10.99.0.2)
+Host is up (0.000062s latency).
 
 PORT     STATE         SERVICE
 3671/udp open|filtered efcp
+| knx-gateway-info:
+|   Body:
+|     DIB_DEV_INFO:
+|       KNX address: 1.1.0
+|       Decive serial: 000000000000
+|       Multicast address: 224.0.23.12
+|       Device friendly name: OIDA KNX Mock Server\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00
+|     DIB_SUPP_SVC_FAMILIES:
+|       KNXnet/IP Core version 2
+|       KNXnet/IP Device Management version 2
+|       KNXnet/IP Tunnelling version 2
+|       KNXnet/IP Routing version 2
+|       54 version 5
+|       17 version 1
+|       17 version 2
+|       17 version 3
+|       17 version 4
+|       17 version 5
+|       17 version 10
+|       17 version 11
+|       17 version 12
+|       17 version 13
+|       17 version 14
+|       17 version 15
+|       17 version 16
+|       17 version 17
+|       17 version 18
+|       17 version 19
+|       17 version 20
+|       17 version 21
+|       17 version 22
+|       17 version 23
+|       17 version 24
+|       17 version 25
+|       17 version 26
+|       17 version 27
+|       17 version 28
+|       17 version 29
+|       17 version 30
+|       12 version 254
+|       0 version 0
+|       98 version 109
+|       50 version 48
+|       49 version 49
+|_      32 version 32
+MAC Address: 5E:C8:F8:19:4E:35 (Unknown)
 
-Nmap done: 1 IP address (1 host up) scanned in 32.26 seconds
+Nmap done: 1 IP address (1 host up) scanned in 3.58 seconds

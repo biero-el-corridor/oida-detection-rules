@@ -39,7 +39,8 @@ podman run --rm --network knxlab --cap-add NET_RAW \
 ```
 
 Reference capture: `oida_knx_gateway_scan_udp.pcapng` (764 packets, container
-`eth0`, EN10MB linktype so replayable by Suricata 7 offline). OIDA output:
+`eth0`, EN10MB linktype so replayable by Suricata 7 offline). It contains one
+SEARCH_REQUEST_EXTENDED (0x020B), detected by rule 9999966. OIDA output:
 `oida_knx_udp_scan.txt`.
 
 ## Client-server dialogue (UDP)
@@ -51,6 +52,8 @@ sequenceDiagram
     participant G as Calimero gateway (10.99.0.2:3671)
 
     Note over O,G: 1. Discovery (UDP)
+    O->>G: SEARCH_REQUEST_EXTENDED (0x020B) -> 224.0.23.12:3671
+    G-->>O: SEARCH_RESPONSE_EXTENDED (0x020C)
     O->>G: SEARCH_REQUEST (0x0201) -> 224.0.23.12:3671
     G-->>O: SEARCH_RESPONSE (0x0202)
     O->>G: DESCRIPTION_REQUEST (0x0203) UDP/3671
@@ -78,9 +81,9 @@ Rev 2: CONNECT in `noalert`, ports freed.
 | SID | Match | Priority | Alerts on capture |
 | --- | --- | --- | --- |
 | `9999974` | CONNECT_REQUEST `06 10 02 05 00 1A` UDP, free port, `flow:to_server`; `noalert` (xbit only); sets `xbits knx_udp_connect` | 3 | 0 (noalert) |
-| `9999975` | probe TUNNELING_REQUEST `06 10 04 20 00 14` + cEMI `2E 00 B0 60` @10 + APCI `00 80` @18, any UDP port, `flow:to_client`; sets `xbits knx_udp_probe` | 3 | 53 |
+| `9999975` | probe TUNNELING_REQUEST `06 10 04 20 00 14` + cEMI `2E 00 B0 60` @10 + APCI `00 80` @18, any UDP port, `flow:to_client`; sets `xbits knx_udp_probe` | 3 | 53 ||
 | `9999976` | same probe with `threshold`: >= 20 probes in 600 s from one source | 2 | 1 |
-| `9999977` | correlation: `knx_udp_connect` AND `knx_udp_probe` on the same IP pair, 1 alert / 60 s | 1 | 2 |
+| `9999977` | correlation: `knx_udp_connect` AND `knx_udp_probe` on the same IP pair, 1 alert / 60 s | 1 | 5 |
 
 Observed UDP specifics: the tunnel data port is ephemeral (here 33484), so
 probes are matched on any UDP port; in a UDP tunnel the TUNNELING_REQUEST
@@ -90,17 +93,22 @@ appear on the client side in `to_client`; the probe cEMI is `2E 00 B0 60`
 Validation (Suricata 7.0.10, offline):
 
 ```bash
+cat knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+  knx/nmap-gateway-scan/nmap_knx_nse.rules > /tmp/oida-knx.rules
+rm -rf /tmp/suri-udp && mkdir -p /tmp/suri-udp
 suricata -r knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng \
-  -S knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+  -S /tmp/oida-knx.rules \
   -l /tmp/suri-udp --runmode single -k none
-grep -o '999997.' /tmp/suri-udp/eve.json | sort | uniq -c
+grep -oE '99999(6[0-9]|7[0-9])' /tmp/suri-udp/eve.json | sort | uniq -c
 ```
 
-Observed (rev 2+, global rule set `make test-knx-udp`): `9999975` x53,
-`9999976` x1, `9999977` x2. `9999974` no longer logs (noalert, xbit only).
-The generic rules also fire on this capture: `9999963` (multicast
-SEARCH_REQUEST, finally present because captured on eth0) and `9999965`
-(UDP DESCRIPTION_REQUEST).
+Observed (current rules, complete KNX rule set): `9999975` x53,
+`9999976` x1, `9999977` x5. `9999974` no longer logs (noalert, xbit only).
+The discovery rules also fire on this capture: `9999963` x1, `9999965` x1,
+`9999966` x1, `9999970` x1, `9999971` x1 and Nmap correlation `9999973` x1
+(same core discovery frames). Correlation 9999977 is limited to 1 alert / 60 s per IP
+pair: 5 alerts over the 304 s capture.
 
 The 600 s window on `9999976` is justified by the measured duration: this
 capture lasts 304 s for only 30 swept addresses; the full TCP scan
@@ -113,12 +121,18 @@ capture lasts 304 s for only 30 swept addresses; the full TCP scan
 - ETS and HMIs also send SEARCH/DESCRIPTION over UDP; the CONNECT + probe
   burst combination (9999977) remains the strong signal.
 
-Méthode de comptage : alertes comptées dans `eve.json` (champ `signature_id`) après `make test-knx*` avec le jeu global. Sur `lo`, chaque paquet est vu dans les deux sens : ne pas additionner les directions. Les trames 0420 gateway->client (indications bus, cEMI 2E) ne matchent pas la règle de sonde client (cEMI 11).
+## Counting method
+
+Alerts are counted in `eve.json` (field `signature_id`) after
+`make test-knx-udp` with the global rule set. The reference capture is taken
+on the container's `eth0`. The tunnel data port is ephemeral and probes are
+matched with `flow:to_client`, cEMI `2E 00 B0 60` and APCI `00 80`. Counts are
+not obtained by adding packet directions.
 
 ## MITRE ATT&CK ICS
 
 [`attack_navigator_layer.json`](attack_navigator_layer.json) (ICS matrix,
 Discovery tactic): T0840 (UDP tunnel opening + bus sweep), T0846 (DeviceDescriptorRead
-sweep of addresses 1.1.1-1.1.255), T0846.003 (multicast SEARCH_REQUEST of the
-discovery phase), T0888 (DESCRIPTION_REQUEST, gateway information). Import it in
+sweep of addresses 1.1.1-1.1.255), T0846.003 (multicast SEARCH_REQUEST_EXTENDED and
+SEARCH_REQUEST of the discovery phase), T0888 (DESCRIPTION_REQUEST, gateway information). Import it in
 ATT&CK Navigator.

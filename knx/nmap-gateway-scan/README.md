@@ -3,15 +3,14 @@
 English version. French version: [`README_FR.md`](README_FR.md).
 
 Detection content for the **stock NSE scripts** of Nmap 7.95
-(`/usr/share/nmap/scripts/`), run against the OIDA KNXnet/IP mock
-(Calimero) on 127.0.0.1:3671:
+(`/usr/share/nmap/scripts/`), run from an attacker container on the podman
+bridge `knxlab` against the OIDA KNXnet/IP mock (Calimero) at `10.99.0.2`:
 
 ```bash
-nmap -n -Pn -sU -p 3671 --script knx-gateway-info 127.0.0.1
-# multicast forced via lo to keep an EN10MB capture readable by Suricata:
-sudo ip route replace 224.0.23.12/32 dev lo
-nmap -n -Pn -e lo --script knx-gateway-discover 127.0.0.1
-sudo ip route del 224.0.23.12/32 dev lo
+# mock: 10.99.0.2, attacker: 10.99.0.9, same podman network knxlab
+# bridge setup: see ../oida-gateway-scan-udp/
+nmap -n -Pn -sU -p 3671 \
+  --script knx-gateway-discover,knx-gateway-info 10.99.0.2
 ```
 
 Both scripts build their query with the same helper (`knx.query()` in
@@ -32,41 +31,44 @@ offset  bytes         field
 12-13   <src port:2>  client port written in the HPAI
 ```
 
-Reference capture: `nmap_knx_nse.pcapng` (4 packets, on `lo`, EN10MB linktype).
-Nmap outputs: `nmap_knx_nse_info.txt`, `nmap_knx_nse_discover.txt`.
+Reference capture: `nmap_knx_nse.pcapng` (6 packets on the attacker container's
+`eth0`, EN10MB linktype), including requests **and gateway responses**. Nmap
+outputs: `nmap_knx_nse_info.txt` and `nmap_knx_nse_discover.txt`, extracted
+from the same run.
 
 ## Client-server dialogue
 
 The two NSE scripts form a **client-server dialogue** between Nmap and the
 KNXnet/IP gateway, **without a tunnel**: both send plain core requests over UDP.
-In this lab the mock (podman container netns) did not answer, so the capture
-only holds the client side - responses are shown dashed for reference.
+In this lab the mock answers both requests.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant N as Nmap (NSE scripts)
+    participant N as Nmap (scripts NSE)
     participant G as KNXnet/IP gateway
+
+    Note over N,G: knx-gateway-discover (prerule script, multicast)
+    N->>G: SEARCH_REQUEST 06 10 02 01 00 0E 08 01 <ip> <port> UDP -> 224.0.23.12:3671
+    G->>N: SEARCH_RESPONSE (0x0202) name, KNX address, serial, MAC, services
 
     Note over N,G: UDP port scan preamble (-sU -p 3671)
     N->>G: empty UDP probes -> port 3671 (x2)
 
     Note over N,G: knx-gateway-info (portrule 3671/udp)
     N->>G: DESCRIPTION_REQUEST 06 10 02 03 00 0E 08 01 <ip> <port> UDP/3671
-    G-->>N: DESCRIPTION_RESPONSE (0x0204) name, KNX address, serial, MAC, services
-
-    Note over N,G: knx-gateway-discover (prerule script, multicast)
-    N->>G: SEARCH_REQUEST 06 10 02 01 00 0E 08 01 <ip> <port> UDP -> 224.0.23.12:3671
-    G-->>N: SEARCH_RESPONSE (0x0202) from each gateway
+    G->>N: DESCRIPTION_RESPONSE (0x0204) name, KNX address, serial, MAC, services
 ```
 
 ## Observed frames
 
 ```text
-127.0.0.1.56960 > 127.0.0.1.3671  UDP len 0     <- empty nmap UDP probe (-sU)
-127.0.0.1.56962 > 127.0.0.1.3671  UDP len 0     <- empty nmap UDP probe (-sU)
-127.0.0.1.41102 > 127.0.0.1.3671  UDP len 14    <- 06 10 02 03 00 0E 08 01 7F 00 00 01 A0 8E
-10.188.58.50.60110 > 224.0.23.12.3671 UDP len 14 <- 06 10 02 01 00 0E 08 01 7F 00 00 01 CA A0
+10.99.0.9.34966 > 224.0.23.12.3671  UDP len 14  <- SEARCH_REQUEST 06 10 02 01 00 0E 08 01 ...
+10.99.0.2.3671 > 10.99.0.9.38613    UDP len 78  <- SEARCH_RESPONSE 06 10 02 02 ...
+10.99.0.9.45812 > 10.99.0.2.3671    UDP len 0   <- empty nmap UDP probe (-sU)
+10.99.0.9.45814 > 10.99.0.2.3671    UDP len 0   <- empty nmap UDP probe (-sU)
+10.99.0.9.45736 > 10.99.0.2.3671    UDP len 14  <- DESCRIPTION_REQUEST 06 10 02 03 00 0E 08 01 ...
+10.99.0.2.3671 > 10.99.0.9.45736    UDP len 136 <- DESCRIPTION_RESPONSE 06 10 02 04 ...
 ```
 
 - `knx-gateway-info` has a UDP portrule (3671/udp `efcp`); its action inherits
@@ -74,12 +76,10 @@ sequenceDiagram
   not TCP.
 - `knx-gateway-discover` is a prerule script (root required): it sends one
   SEARCH_REQUEST (0x0201) to the multicast group 224.0.23.12:3671.
-- The mock answered neither request in this lab (podman container netns,
-  multicast not published): the capture only holds the requests - which is
-  what the rules detect.
-- The multicast SEARCH_REQUEST normally leaves via the external interface
-  (radiotap/SLL2, not replayable by Suricata 7 offline); the one-off route
-  `224.0.23.12/32 dev lo` forces it onto `lo` (EN10MB) for the capture.
+- Both requests originate from the same attacker IP, `10.99.0.9`. This is
+  required for the same-source correlation 9999973.
+- The capture is taken on the container's `eth0` (EN10MB), not on `any`
+  (LINUX_SLL2, not replayable by Suricata 7 offline).
 
 ## Rules
 
@@ -94,22 +94,27 @@ free port.
 | `9999970` | SEARCH_REQUEST `06 10 02 01 00 0E` + `08 01` @6 to 224.0.23.12, free port; sets `xbits knx_nmap_search` | 3 | 1 |
 | `9999971` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` + `08 01` @6 over UDP, free port; sets `xbits knx_nmap_desc` | 3 | 1 |
 | `9999972` | empty UDP datagram to port 3671 (`dsize:0`) - `nmap -sU` preamble | 4 | 2 |
-| `9999973` | >= 2 KNX discovery requests from one source in 60 s (SEARCH + DESCRIPTION) | 1 | 0 on the `lo` capture (see below) |
+| `9999973` | >= 2 KNX discovery requests from one source in 60 s (SEARCH + DESCRIPTION) | 1 | 1 |
 
 Validation (Suricata 7.0.10, offline replay):
 
 ```bash
+cat knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+  knx/nmap-gateway-scan/nmap_knx_nse.rules > /tmp/oida-knx.rules
+rm -rf /tmp/suri-nmap && mkdir -p /tmp/suri-nmap
 suricata -r knx/nmap-gateway-scan/nmap_knx_nse.pcapng \
-  -S knx/nmap-gateway-scan/nmap_knx_nse.rules \
+  -S /tmp/oida-knx.rules \
   -l /tmp/suri-nmap --runmode single -k none
-grep -o '999997.' /tmp/suri-nmap/eve.json | sort | uniq -c
+grep -oE '99999(6[0-9]|7[0-9])' /tmp/suri-nmap/eve.json | sort | uniq -c
 ```
 
-Observed: `9999970` x1, `9999971` x1, `9999972` x2. `9999973` does not fire on
-this capture because the two Nmap requests leave with different source IPs
-(127.0.0.1 for the unicast request, 10.188.58.50 for the multicast). On a real
-network the scanner has a single IP and the correlation fires; verified on a
-synthetic same-source capture (`9999973` x1).
+Observed with the complete KNX rule set: `9999963` x1, `9999965` x1, `9999970` x1,
+`9999971` x1, `9999972` x2, `9999973` x1. The four Nmap rules all fire;
+9999963 and 9999965 are OIDA generic cross-fires (see False positives).
+SEARCH and DESCRIPTION share source IP `10.99.0.9`, so the `by_src` threshold
+reaches two requests within 60 seconds. Gateway responses do not match the
+request rules (`flow:to_server`).
 
 Suricata syntax note: on UDP, `xbits` rules require `flow:to_server` and only
 accept `track ip_pair` (`by_src` + `to_server` = parse error), hence a
@@ -137,7 +142,7 @@ Discovery TA0102 tactic): T0846 (Remote System Discovery), T0846.003
 
 - `knx-gateway-discover` is a prerule script: without root it silently does
   nothing; `knx-gateway-info` requires a `-sU` scan to match its UDP portrule.
-- Without the `dev lo` multicast route, the SEARCH_REQUEST leaves via the
-  `wlo1` interface and cannot be replayed by Suricata 7 offline.
-- Nmap's default TCP scan ran alongside the prerule (1000 ports); it is filtered
-  out of the capture by `tcpdump ... port 3671`.
+- Run both scripts from the same attacker IP. Different source IPs for unicast
+  and multicast requests prevent the `by_src` correlation 9999973 from firing.
+- On the podman bridge, multicast works without adding a route on `lo`. Capture
+  on the container's `eth0` to keep an EN10MB pcapng replayable offline.

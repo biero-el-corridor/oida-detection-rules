@@ -15,7 +15,7 @@ KNX_UDP := knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules
 KNX_NMAP := knx/nmap-gateway-scan/nmap_knx_nse.rules
 ENIP_SET := --set app-layer.protocols.enip.enabled=yes --set app-layer.protocols.enip.detection-ports.dp=44818,44819,44823
 
-.PHONY: all rules test test-opcua test-s7 test-coap test-enip test-knx test-knx-nmap test-knx-udp clean
+.PHONY: all rules test test-opcua test-s7 test-coap test-enip test-knx test-knx-discovery test-knx-nmap test-knx-udp clean
 
 all: rules
 
@@ -94,6 +94,11 @@ test-knx: rules
 	$(SURICATA) -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng -S $(RULES) -l /tmp/oida-test-knx --runmode single -k none $(ENIP_SET)
 	@printf 'KNX TCP SIDs: '; grep -o '\[1:[0-9]*' /tmp/oida-test-knx/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo
 
+test-knx-discovery: rules
+	@rm -rf /tmp/oida-test-knx-discovery; mkdir -p /tmp/oida-test-knx-discovery
+	$(SURICATA) -r knx/oida-gateway-scan-tcp/oida_knx_tcp_discovery.pcapng -S $(RULES) -l /tmp/oida-test-knx-discovery --runmode single -k none $(ENIP_SET)
+	@printf 'KNX TCP discovery SIDs: '; grep -o '\[1:[0-9]*' /tmp/oida-test-knx-discovery/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo
+
 test-knx-nmap: rules
 	@rm -rf /tmp/oida-test-knx-nmap; mkdir -p /tmp/oida-test-knx-nmap
 	$(SURICATA) -r knx/nmap-gateway-scan/nmap_knx_nse.pcapng -S $(RULES) -l /tmp/oida-test-knx-nmap --runmode single -k none $(ENIP_SET)
@@ -104,8 +109,8 @@ test-knx-udp: rules
 	$(SURICATA) -r knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng -S $(RULES) -l /tmp/oida-test-knx-udp --runmode single -k none $(ENIP_SET)
 	@printf 'KNX UDP SIDs: '; grep -o '\[1:[0-9]*' /tmp/oida-test-knx-udp/fast.log | sed 's/\[1://' | sort -n | uniq | tr '\n' ' '; echo
 
-test: test-opcua test-s7 test-coap test-enip test-knx test-knx-nmap test-knx-udp
+test: test-opcua test-s7 test-coap test-enip test-knx test-knx-discovery test-knx-nmap test-knx-udp
 
 clean:
 	rm -f $(RULES)
-	rm -rf /tmp/oida-test-opcua /tmp/oida-test-s7 /tmp/oida-test-coap /tmp/oida-test-enip /tmp/oida-test-knx /tmp/oida-test-knx-nmap /tmp/oida-test-knx-udp
+	rm -rf /tmp/oida-test-opcua /tmp/oida-test-s7 /tmp/oida-test-coap /tmp/oida-test-enip /tmp/oida-test-knx /tmp/oida-test-knx-discovery /tmp/oida-test-knx-nmap /tmp/oida-test-knx-udp

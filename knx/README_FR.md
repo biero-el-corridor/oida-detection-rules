@@ -18,6 +18,8 @@ niveau protocole ; OIDA affiche les deux avertissements à chaque run.
 | [`oida-gateway-scan-tcp/README.md`](oida-gateway-scan-tcp/README.md) | séquence PDU, table des règles, validation |
 | [`oida-gateway-scan-tcp/oida_knx_gateway_scan.rules`](oida-gateway-scan-tcp/oida_knx_gateway_scan.rules) | règles Suricata |
 | [`oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng`](oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng) | capture de référence, 3256 paquets |
+| [`oida-gateway-scan-tcp/oida_knx_tcp_discovery.pcapng`](oida-gateway-scan-tcp/oida_knx_tcp_discovery.pcapng) | capture complémentaire de découverte multicast, 10 paquets |
+| [`oida-gateway-scan-tcp/oida_knx_tcp_discovery.txt`](oida-gateway-scan-tcp/oida_knx_tcp_discovery.txt) | sortie OIDA du scan TCP court de découverte |
 | [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | même attaque via un tunnel UDP (lab bridge) |
 | [`nmap-gateway-scan/`](nmap-gateway-scan/) | empreinte des scripts NSE standard de Nmap `knx-gateway-discover` / `knx-gateway-info` |
 

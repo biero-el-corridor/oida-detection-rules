@@ -1,7 +1,7 @@
 <!-- Règles Wazuh (base OpenSearch) pour les empreintes KNX de ce dépôt.
      A installer dans /var/ossec/etc/rules/knx_suricata_rules.xml
      Plage de SIDs : 9999960-9999969 (OIDA TCP), 9999970-9999973 (Nmap NSE),
-     9999974-9999977 (OIDA UDP). IDs de règles : 100101-100114 (zone règles locales).
+     9999974-9999977 (OIDA UDP). IDs de règles : 100101-100115 (zone règles locales).
 
      Raccordement au pipeline Suricata NATIF de Wazuh (testé en lab sur
      Wazuh manager 4.14.12) : le décodeur "json" natif extrait les champs
@@ -46,6 +46,12 @@
     <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999965$</field>
     <description>KNX : DESCRIPTION_REQUEST TCP/UDP 3671 (SID 9999965)</description>
+  </rule>
+  <rule id="100115" level="7">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
+    <field name="alert.signature_id">^9999966$</field>
+    <description>KNX OIDA : SEARCH_REQUEST_EXTENDED multicast xknx (SID 9999966)</description>
   </rule>
   <rule id="100105" level="12">
     <if_sid>86600</if_sid>
@@ -112,6 +118,7 @@
     <mitre>
       <id>T0840</id>
       <id>T0846</id>
+      <id>T0846.003</id>
       <id>T0888</id>
     </mitre>
   </rule>
