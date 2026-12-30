@@ -81,7 +81,7 @@ Rev 2: CONNECT in `noalert`, ports freed.
 | SID | Match | Priority | Alerts on capture |
 | --- | --- | --- | --- |
 | `9999974` | CONNECT_REQUEST `06 10 02 05 00 1A` UDP, free port, `flow:to_server`; `noalert` (xbit only); sets `xbits knx_udp_connect` | 3 | 0 (noalert) |
-| `9999975` | probe TUNNELING_REQUEST `06 10 04 20 00 14` + cEMI `2E 00 B0 60` @10 + APCI `00 80` @18, any UDP port, `flow:to_client`; sets `xbits knx_udp_probe` | 3 | 53 ||
+| `9999975` | probe TUNNELING_REQUEST `06 10 04 20 00 14` + cEMI `2E 00 B0 60` @10 + APCI `00 80` @18, any UDP port, `flow:to_client`; sets `xbits knx_udp_probe` | 3 | 53 |
 | `9999976` | same probe with `threshold`: >= 20 probes in 600 s from one source | 2 | 1 |
 | `9999977` | correlation: `knx_udp_connect` AND `knx_udp_probe` on the same IP pair, 1 alert / 60 s | 1 | 5 |
 

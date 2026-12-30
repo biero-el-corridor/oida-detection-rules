@@ -40,10 +40,11 @@ rules:
 	  echo; echo; \
 	  cat "$(OPCUA)"; \
 	  echo; echo; \
+	  cat "$(COAP)"; \
+	  echo; echo; \
 	  cat "$(ENIP_LIST_SERVICES)"; \
 	  echo; echo; \
 	  cat "$(ENIP_DUMP_SECURITY)"; \
-	  cat "$(COAP)"; \
 	  echo; echo; \
 	  cat "$(KNX_TCP)"; \
 	  echo; echo; \

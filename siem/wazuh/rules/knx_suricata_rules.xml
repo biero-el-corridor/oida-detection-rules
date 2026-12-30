@@ -14,7 +14,7 @@
      Les SIDs 9999960 et 9999974 sont noalert cote Suricata (une ouverture de
      flux seule ne doit pas alerter) : ils ne produisent aucun eve.json, donc
      pas de règle Wazuh associée. -->
-<group name="suricata,knx,ics,">
+<group name="suricata,knx,ics">
 
   <!-- OIDA gateway-scan TCP -->
   <rule id="100101" level="7">
@@ -33,19 +33,19 @@
     <if_sid>86600</if_sid>
     <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999963$</field>
-    <description>KNX : SEARCH_REQUEST multicast 224.0.23.12:3671 (SID 9999963)</description>
+    <description>KNX : SEARCH_REQUEST multicast 224.0.23.12, port libre (SID 9999963)</description>
   </rule>
   <rule id="100104" level="7">
     <if_sid>86600</if_sid>
     <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999964$</field>
-    <description>KNX : DESCRIPTION_REQUEST TCP/UDP 3671 (SID 9999964)</description>
+    <description>KNX : DESCRIPTION_REQUEST TCP, port libre (SID 9999964)</description>
   </rule>
   <rule id="100114" level="7">
     <if_sid>86600</if_sid>
     <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999965$</field>
-    <description>KNX : DESCRIPTION_REQUEST TCP/UDP 3671 (SID 9999965)</description>
+    <description>KNX : DESCRIPTION_REQUEST UDP, port libre (SID 9999965)</description>
   </rule>
   <rule id="100115" level="7">
     <if_sid>86600</if_sid>
@@ -77,7 +77,7 @@
     <if_sid>86600</if_sid>
     <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999971$</field>
-    <description>KNX Nmap NSE : knx-gateway-info DESCRIPTION_REQUEST UDP/3671 (SID 9999971)</description>
+    <description>KNX Nmap NSE : knx-gateway-info DESCRIPTION_REQUEST UDP, port libre (SID 9999971)</description>
   </rule>
   <rule id="100108" level="5">
     <if_sid>86600</if_sid>

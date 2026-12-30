@@ -999,7 +999,11 @@ alert enip any any -> any any (\
     metadata:mitre_ics T0888; \
     sid:9999810; rev:1; \
 )
+
+
 # OIDA KNX --gateway-scan detection (KNXnet/IP header: 06 10 svc(2) len(2))
+# Rev 4 : expire du xbit CONNECT porte a 1800 s (le scan mesure dure 1539 s ;
+# avec expire 60 le flag expirait avant les sondes et la correlation ne tirait pas).
 # Rev 3 (durcissement FP) : le content inclut la longueur totale exacte de la trame
 # (CONNECT 00 1A = 26 o, sonde 00 14 = 20 o, SEARCH/DESCRIPTION 00 0E = 14 o),
 # ce qui elimine les faux positifs sur des payloads non-KNX commencant par les memes octets.
