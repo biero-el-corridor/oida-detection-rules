@@ -1,0 +1,113 @@
+{
+  "name": "OIDA Modbus --test-write (Enterprise - complément du layer ICS, SID 9999906-9999913)",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Correspondances MITRE ATT&CK Enterprise v20, complémentaires au layer ICS qui reste le cadre de référence, des comportements réseau d'OIDA v1.1.0 (oida modbus <IP> --test-write --confirm / -R coil) et des 8 règles Suricata SID 9999906-9999913 : 4 règles silencieuses 9999906-9999909 (flowbits:noalert, setters de corrélation) et 4 règles d'alerte 9999910-9999913 (corrélations write-after-read et paire symétrique FC06/FC05). Seules les techniques Enterprise applicables au sondage d'accès en écriture sur le service Modbus/TCP de la cible sont retenues. Trafic inspecté par le parseur applicatif Modbus natif de Suricata 7/8 (mot-clé modbus:, app-layer.protocols.modbus.enabled=yes, detection-ports).",
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false,
+    "expandedSubtechniques": "annotated"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1565.001",
+      "tactic": "impact",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "Écriture de valeurs dans les données stockées de l'automate : registres de maintien (FC06 Write Single Register) et coils (FC05 Write Single Coil). Mode safe par défaut (--test-write --confirm) : réécriture de la valeur courante lue, sans changement net d'état ; mode destructif (--test-write-thorough --confirm) : modification effective puis restauration ; les deux modes requièrent --confirm sous OIDA v1.1.0. Détecté par les setters silencieux SID 9999906 et 9999907 et les alertes corrélées SID 9999910 (rafale >=5 écritures après lecture en 10 s), 9999911 (FC17 puis écriture après lecture en 30 s) et paire symétrique 9999912/9999913 (FC06 après FC05 / FC05 après FC06 sur la même paire IP en 30 s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999906, 9999907 (silencieuses) ; 9999910, 9999911, 9999912, 9999913 (alertes)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T1046",
+      "tactic": "discovery",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Énumération active des points accessibles en écriture sur le service Modbus/TCP de la cible, sur une plage d'adresses contiguë (0-10 par défaut), en combinant lectures (FC01/FC03) et sondages d'écriture (FC05/FC06) avec relecture de vérification. Contexte de lecture posé par SID 9999908 (silencieuse) ; corrélations SID 9999910 (rafale >=5 écritures après lecture en 10 s) et paire symétrique 9999912/9999913 (balayage registres et coils).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999908 (contexte silencieux) ; 9999910, 9999912, 9999913 (alertes)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03, FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#f39c12",
+      "#e74c3c"
+    ],
+    "minValue": 2,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "Score 3 - Écriture de données stockées sur la cible, détectée par les alertes corrélées (SID 9999910-9999913)",
+      "color": "#e74c3c"
+    },
+    {
+      "label": "Score 2 - Énumération active de points en écriture, détectée par corrélation contexte + écriture",
+      "color": "#f39c12"
+    }
+  ],
+  "metadata": [
+    {
+      "name": "Outil cible",
+      "value": "OIDA v1.1.0 (oida modbus <IP> --test-write --confirm / -R coil)"
+    },
+    {
+      "name": "IDS",
+      "value": "Suricata 7/8 - parseur applicatif Modbus natif (app-layer.protocols.modbus.enabled=yes, detection-ports)"
+    },
+    {
+      "name": "Règles silencieuses (flowbits:noalert)",
+      "value": "9999906-9999909 (setters xbits/flowbits de corrélation)"
+    },
+    {
+      "name": "Règles d'alerte",
+      "value": "9999910-9999913 (corrélations write-after-read et paire symétrique FC06/FC05)"
+    },
+    {
+      "name": "Plage SID",
+      "value": "9999906-9999913"
+    },
+    {
+      "name": "Cadre de référence",
+      "value": "ATT&CK for ICS v20 (layer ics-attack associé) - ce layer Enterprise est complémentaire"
+    }
+  ],
+  "links": [],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": false,
+  "selectSubtechniquesWithParent": false,
+  "selectVisibleTechniques": false
+}
