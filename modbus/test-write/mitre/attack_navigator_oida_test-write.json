@@ -1,0 +1,174 @@
+{
+  "name": "OIDA Modbus --test-write (détection Suricata SID 9999906-9999913)",
+  "versions": {
+    "attack": "20.2",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Couverture MITRE ATT&CK for ICS v20.2 des comportements réseau d'OIDA v1.1.0 (oida modbus <IP> --test-write --confirm / -R coil) et des 8 règles Suricata associées (SID 9999906-9999913) : 4 règles silencieuses 9999906-9999909 (flowbits:noalert, setters xbits/flowbits de corrélation) et 4 règles d'alerte 9999910-9999913 (corrélations write-after-read et paire symétrique registres/coils). Trafic Modbus/TCP inspecté par le parseur applicatif natif de Suricata 7/8 (mot-clé modbus:, app-layer.protocols.modbus.enabled=yes, ports déclarés via detection-ports).",
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false,
+    "expandedSubtechniques": "annotated"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1692.001",
+      "tactic": "impair-process-control",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "OIDA envoie des messages de commande Modbus non autorisés (FC06 Write Single Register, FC05 Write Single Coil) directement vers l'automate, hors des préconditions logiques prévues. Setters silencieux SID 9999906 (FC06) et 9999907 (FC05) ; alertes corrélées SID 9999910 (rafale d'au moins 5 écritures après lecture en 10 s), 9999911 (FC17 suivi d'une écriture après lecture en 30 s) et paire symétrique 9999912 (FC06 après FC05 en 30 s) / 9999913 (FC05 après FC06 en 30 s) sur la même paire IP.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999906, 9999907 (silencieuses) ; 9999910, 9999911, 9999912, 9999913 (alertes)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0836",
+      "tactic": "impair-process-control",
+      "score": 3,
+      "color": "#e74c3c",
+      "comment": "Sondage actif en écriture des paramètres et consignes de l'automate : registres de maintien 4x (FC06) et sorties binaires 0x (FC05) - mode safe par défaut (--test-write --confirm) : réécriture de la valeur courante lue ; mode destructif (--test-write-thorough --confirm) : modification effective puis restauration ; les deux modes requièrent --confirm sous OIDA v1.1.0. Détecté par les setters silencieux SID 9999906 et 9999907 et les alertes SID 9999910, 9999912 et 9999913.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999906, 9999907 (silencieuses) ; 9999910, 9999912, 9999913 (alertes)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0861",
+      "tactic": "collection",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "Cartographie des points et adresses modifiables sur une plage contiguë (0-10 par défaut) en combinant lectures en lot (FC03/FC01) et sondages d'écriture (FC06/FC05) avec relecture de vérification. Contexte de lecture posé par SID 9999908 (silencieuse) ; corrélations SID 9999910 (rafale >=5 écritures après lecture en 10 s) et paire symétrique 9999912/9999913 (balayage registres et coils sur la même paire IP en 30 s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999908 (contexte silencieux) ; 9999910, 9999912, 9999913 (alertes)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03, FC05, FC06"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "score": 2,
+      "color": "#f39c12",
+      "comment": "À chaque connexion, OIDA envoie FC17 (Report Server ID) pour récupérer l'identité et la bannière de l'automate. Setter silencieux SID 9999909 (xbits mb_tw_fc17_seen) ; alerte prioritaire SID 9999911 (FC17 suivi d'une écriture après lecture en 30 s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999909 (contexte silencieux) ; 9999911 (alerte)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC17 (Report Server ID)"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0801",
+      "tactic": "collection",
+      "score": 1,
+      "color": "#3498db",
+      "comment": "Lectures initiales en lot (FC03 Read Holding Registers / FC01 Read Coils) et relectures unitaires après écriture pour vérifier l'état courant du processus. Ces lectures restent silencieuses : SID 9999908 (modbus:access read) pose le flowbit mb_tw_read_seen (intra-session) qui arme les corrélations write-after-read SID 9999910 et 9999911, sans alerte dédiée sur la lecture elle-même.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "Suricata SIDs",
+          "value": "9999908 (setter silencieux) ; 9999910, 9999911 (corrélations armées)"
+        },
+        {
+          "name": "Modbus FC",
+          "value": "FC01, FC03"
+        }
+      ],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#3498db",
+      "#f39c12",
+      "#e74c3c"
+    ],
+    "minValue": 1,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "Score 3 - Commandes d'écriture Modbus détectées par les alertes corrélées (SID 9999910-9999913)",
+      "color": "#e74c3c"
+    },
+    {
+      "label": "Score 2 - Technique couverte par une corrélation combinant contexte silencieux et écriture",
+      "color": "#f39c12"
+    },
+    {
+      "label": "Score 1 - Contexte silencieux uniquement (setters noalert SID 9999906-9999909, sans alerte dédiée)",
+      "color": "#3498db"
+    }
+  ],
+  "metadata": [
+    {
+      "name": "Outil cible",
+      "value": "OIDA v1.1.0 (oida modbus <IP> --test-write --confirm / -R coil)"
+    },
+    {
+      "name": "IDS",
+      "value": "Suricata 7/8 - parseur applicatif Modbus natif (app-layer.protocols.modbus.enabled=yes, detection-ports)"
+    },
+    {
+      "name": "Règles silencieuses (flowbits:noalert)",
+      "value": "9999906-9999909 (setters xbits/flowbits de corrélation)"
+    },
+    {
+      "name": "Règles d'alerte",
+      "value": "9999910-9999913 (corrélations write-after-read et paire symétrique FC06/FC05)"
+    },
+    {
+      "name": "Plage SID",
+      "value": "9999906-9999913"
+    }
+  ],
+  "links": [],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": false,
+  "selectSubtechniquesWithParent": false,
+  "selectVisibleTechniques": false
+}

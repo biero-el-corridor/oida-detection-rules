@@ -1,0 +1,47 @@
+[+] OIDA v1.1.0 | powered by @f0rw4rd
+MODBUS   127.0.0.1:502   [*] Connecting to 127.0.0.1:502
+MODBUS   127.0.0.1:502   [+] Connected via TCP
+MODBUS   127.0.0.1:502   [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+MODBUS   127.0.0.1:502   [*]     Unit ID: 1
+MODBUS   127.0.0.1:502   [*]     Server ID: Pymodbus (Running)
+MODBUS   127.0.0.1:502   [*] [Test Write Access] Mode: safe (write same value)
+MODBUS   127.0.0.1:502   [*]   Register type: holding_registers
+MODBUS   127.0.0.1:502   [*]   Address range: 0-10 (11 addresses)
+MODBUS   127.0.0.1:502   [*] [Results] Writable: 11, Read-only: 0, Errors: 0
+MODBUS   127.0.0.1:502   [*] [Writable Registers]
+MODBUS   127.0.0.1:502   [*]   0: value=123
+MODBUS   127.0.0.1:502   [*]   1: value=123
+MODBUS   127.0.0.1:502   [*]   2: value=123
+MODBUS   127.0.0.1:502   [*]   3: value=123
+MODBUS   127.0.0.1:502   [*]   4: value=123
+MODBUS   127.0.0.1:502   [*]   5: value=123
+MODBUS   127.0.0.1:502   [*]   6: value=123
+MODBUS   127.0.0.1:502   [*]   7: value=123
+MODBUS   127.0.0.1:502   [*]   8: value=123
+MODBUS   127.0.0.1:502   [*]   9: value=123
+MODBUS   127.0.0.1:502   [*]   10: value=123
+MODBUS   127.0.0.1:502   [!] Writable access - Found 11 writable holding_registers
+
+[+] OIDA v1.1.0 | powered by @f0rw4rd
+MODBUS   127.0.0.1:502   [*] Connecting to 127.0.0.1:502
+MODBUS   127.0.0.1:502   [+] Connected via TCP
+MODBUS   127.0.0.1:502   [!] No encryption - Modbus/TCP has no transport encryption (cleartext)
+MODBUS   127.0.0.1:502   [*]     Unit ID: 1
+MODBUS   127.0.0.1:502   [*]     Server ID: Pymodbus (Running)
+MODBUS   127.0.0.1:502   [*] [Test Write Access] Mode: safe (write same value)
+MODBUS   127.0.0.1:502   [*]   Register type: coils
+MODBUS   127.0.0.1:502   [*]   Address range: 0-10 (11 addresses)
+MODBUS   127.0.0.1:502   [*] [Results] Writable: 11, Read-only: 0, Errors: 0
+MODBUS   127.0.0.1:502   [*] [Writable Registers]
+MODBUS   127.0.0.1:502   [*]   0: value=True
+MODBUS   127.0.0.1:502   [*]   1: value=True
+MODBUS   127.0.0.1:502   [*]   2: value=True
+MODBUS   127.0.0.1:502   [*]   3: value=True
+MODBUS   127.0.0.1:502   [*]   4: value=True
+MODBUS   127.0.0.1:502   [*]   5: value=True
+MODBUS   127.0.0.1:502   [*]   6: value=True
+MODBUS   127.0.0.1:502   [*]   7: value=True
+MODBUS   127.0.0.1:502   [*]   8: value=True
+MODBUS   127.0.0.1:502   [*]   9: value=True
+MODBUS   127.0.0.1:502   [*]   10: value=True
+MODBUS   127.0.0.1:502   [!] Writable access - Found 11 writable coils

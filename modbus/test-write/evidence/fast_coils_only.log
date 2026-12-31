@@ -1,0 +1,2 @@
+12/28/2026-21:01:03.502833  [**] [1:9999911:1] MODBUS active write-access probing - Report Server ID (FC17) followed by write after read [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} 127.0.0.1:53356 -> 127.0.0.1:502
+12/28/2026-21:01:03.503403  [**] [1:9999910:1] MODBUS write-access probing - burst of writes after read (>=5 in 10s) [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 127.0.0.1:53356 -> 127.0.0.1:502

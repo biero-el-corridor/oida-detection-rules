@@ -1,0 +1,52 @@
+# Suricata 8.0.3 RELEASE - Modbus --test-write detection rules (SID 9999906-9999913)
+#
+# The native Modbus parser is off by default in Suricata; enable it on the command line:
+#   suricata -r <pcap> -S oida_modbus_test-write_detection.rules -l out --runmode single -k none \
+#            --set app-layer.protocols.modbus.enabled=yes
+# For a non-standard device port (e.g. 5020) also pass:
+#   --set app-layer.protocols.modbus.detection-ports.dp=502,5020
+#
+# The standalone rule file loads under Suricata 7 and 8. The global oida_detection.rules
+# needs Suricata 8+ (the merged ENIP rules use the 8.0 enip.* keywords).
+#
+# Reference captures are real tcpdump captures of the OIDA v1.1.0 client against a pymodbus
+# server on loopback (tcpdump -i lo -w <pcap> 'tcp port 502'). Addresses are 127.0.0.1.
+# pcap/test_write_port5020.pcap is pcap/test-write.pcap with the server port rewritten to 5020
+# (tcprewrite --portmap=502:5020) to exercise the detection-ports setting.
+#
+# --- Capture contents (client PDUs, verified by parsing the pcap) ---
+# pcap/test-write.pcap    holding + coil + holding sweep, 3 TCP connections, same host
+# pcap/regs_only.pcap     13x FC03, 11x FC06, 1x FC17
+# pcap/coils_only.pcap    12x FC01, 1x FC03, 11x FC05, 1x FC17
+# pcap/scada_legit.pcap   7x FC03, 1x FC06 (no FC17)
+#
+# --- Replay results (SID x count) ---
+# pcap/test-write.pcap
+#     9999910 x1   burst of >=5 writes after read (10s window, track by_src)
+#     9999911 x1   FC17 Report Server ID then write after read
+#     9999912 x1   FC06 register write after FC05 coil write (30s)
+#     9999913 x1   FC05 coil write after FC06 register write (30s)
+#     9999906-9999909 : silent setters (flowbits:noalert) - 0 alert
+# pcap/regs_only.pcap   9999910 x1  9999911 x1   (no coil write, so 9999912/9999913 do not fire)
+# pcap/coils_only.pcap  9999910 x1  9999911 x1   (no register write, so 9999912/9999913 do not fire)
+#
+# --- False-positive checks ---
+# pcap/scada_legit.pcap     cyclic polling (7x FC03) + one legitimate FC06 setpoint write, no FC17
+#     0 alert   (single write is below the burst threshold of 5; no FC17; no coil)
+# pcap/test_write_port5020.pcap   same sweep on TCP/5020
+#     modbus.enabled=yes only ............ 0 alert   (detection-ports blind spot, port 502 only)
+#     + detection-ports.dp=502,5020 ...... 9999910 x1  9999911 x1  9999912 x1  9999913 x1
+#
+# A single pass over one type then the other raises only one of 9999912/9999913; both raise
+# only when the sweep returns to the first type, as pcap/test-write.pcap does (holding, coil,
+# holding). make test-modbus-test-write replays the five captures (six cases) with exact SID
+# assertions.
+#
+# Note: modbus/scan-fc is kept out of the global oida_detection.rules, so the FC17 banner does
+# not raise a scan-fc rule in the global set.
+#
+# --- Sample alerts (pcap/test-write.pcap, verbatim fast.log, timestamps trimmed) ---
+21:01:06.613672  [**] [1:9999911:1] MODBUS active write-access probing - Report Server ID (FC17) followed by write after read [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} 127.0.0.1:53368 -> 127.0.0.1:502
+21:01:06.614192  [**] [1:9999910:1] MODBUS write-access probing - burst of writes after read (>=5 in 10s) [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 127.0.0.1:53368 -> 127.0.0.1:502
+21:01:07.721310  [**] [1:9999913:1] MODBUS write-access sweep - coil (FC05) write after register (FC06) write in 30s [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} 127.0.0.1:53376 -> 127.0.0.1:502
+21:01:08.826677  [**] [1:9999912:1] MODBUS write-access sweep - register (FC06) write after coil (FC05) write in 30s [**] [Classification: Attempted Information Leak] [Priority: 1] {TCP} 127.0.0.1:53384 -> 127.0.0.1:502

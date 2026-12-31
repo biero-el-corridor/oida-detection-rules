@@ -1,0 +1,144 @@
+# ============================================================================
+# Modbus/TCP Write-Access Probing Detection - Suricata Rules
+# ============================================================================
+# Behavioural detection of Modbus/TCP write-access probing ("read then write
+# back" sweeps). A client reads a range of registers or coils, then writes back
+# each address individually to map writable points.
+#
+# Uses Suricata's native Modbus application-layer parser (`alert modbus` +
+# `modbus:function` / `modbus:access`). The parser is disabled by default and
+# inspects port 502 by default; enable it at replay time:
+#   suricata -r <pcap> -S <rules> \
+#     --set app-layer.protocols.modbus.enabled=yes \
+#     -l out --runmode single -k none
+# For non-standard ports (e.g. 5020), also pass:
+#   --set app-layer.protocols.modbus.detection-ports.dp=502,5020
+# This standalone file loads under Suricata 7 and 8; only the global
+# oida_detection.rules needs Suricata 8+ (the merged ENIP enip.* keywords).
+#
+# Design:
+#   - Atomic standard operations (FC06, FC05, reads, FC17) are silent
+#     (`flowbits:noalert`) and only set correlation state (`xbits`/`flowbits`).
+#     The xbit setters `xbits:unset` then `xbits:set,...,expire 30` because
+#     Suricata's IPPairBitSet does not refresh the expire of an already-set
+#     bit; the unset+set pair re-arms the 30s window on repeat runs (the two
+#     ops are not atomic across threads in a live multi-threaded deployment).
+#   - Alerting is reserved for correlated probing behaviours:
+#       9999910 : burst of >=5 writes after read in 10s (each write needs read
+#                 context on its own TCP flow; the 5-write counter is track
+#                 by_src, so it aggregates across flows and targets)
+#       9999911 : FC17 Report Server ID followed by write-after-read (30s)
+#       9999912 : FC06 (register) write after FC05 (coil) on same IP pair (30s)
+#       9999913 : FC05 (coil) write after FC06 (register) on same IP pair (30s)
+#   - State scope: `flowbits` (`mb_tw_read_seen`) is intra-session (read and
+#     write must share the same TCP connection); `xbits` (`track ip_pair`, 30s)
+#     correlate state between separate CLI runs.
+#   - 9999911 is a mixed-session correlation: read and write share one TCP
+#     session, only the FC17 banner is carried across sessions (xbit). It
+#     accepts FC17 and the read in any order, including a read older than the
+#     30s xbit window on a prior flow. Block writes (FC15/FC16/FC23) are
+#     modbus:access write, so they count toward both 9999910 and 9999911, but
+#     do not set the FC05/FC06 xbits, so they do not arm 9999912/9999913.
+#
+# False positives: an engineering station that identifies the device (FC17),
+# reads, then writes a parameter (legitimate maintenance workflow) triggers
+# 9999911. A tool writing both registers and coils within 30s triggers
+# 9999912/9999913. Whitelist authorized engineering stations after baselining.
+#
+# SID range: 9999906-9999913. Reference capture: pcap/test-write.pcap.
+# ============================================================================
+
+# Atomic indicator: FC06 Write Single Register (silent xbit setter)
+alert modbus any any -> any any (\
+    msg:"MODBUS write single register (FC06)"; \
+    flow:to_server,established; \
+    modbus:function 6; \
+    xbits:unset,mb_tw_wr_reg,track ip_pair; \
+    xbits:set,mb_tw_wr_reg,track ip_pair,expire 30; \
+    flowbits:noalert; \
+    sid:9999906; rev:2; \
+)
+
+# Atomic indicator: FC05 Write Single Coil (silent xbit setter)
+alert modbus any any -> any any (\
+    msg:"MODBUS write single coil (FC05)"; \
+    flow:to_server,established; \
+    modbus:function 5; \
+    xbits:unset,mb_tw_wr_coil,track ip_pair; \
+    xbits:set,mb_tw_wr_coil,track ip_pair,expire 30; \
+    flowbits:noalert; \
+    sid:9999907; rev:2; \
+)
+
+# Context setter: Modbus read access within session (silent flowbit)
+alert modbus any any -> any any (\
+    msg:"MODBUS read access (context)"; \
+    flow:to_server,established; \
+    modbus:access read; \
+    flowbits:set,mb_tw_read_seen; \
+    flowbits:noalert; \
+    sid:9999908; rev:1; \
+)
+
+# Context setter: FC17 Report Server ID banner probe (silent xbit)
+alert modbus any any -> any any (\
+    msg:"MODBUS Report Server ID (FC17 context)"; \
+    flow:to_server,established; \
+    modbus:function 17; \
+    xbits:unset,mb_tw_fc17_seen,track ip_pair; \
+    xbits:set,mb_tw_fc17_seen,track ip_pair,expire 30; \
+    flowbits:noalert; \
+    sid:9999909; rev:2; \
+)
+
+# Correlated alert: burst of write-after-read operations (>=5 in 10s, 1 alert/10s)
+alert modbus any any -> any any (\
+    msg:"MODBUS write-access probing - burst of writes after read (>=5 in 10s)"; \
+    flow:to_server,established; \
+    modbus:access write; \
+    flowbits:isset,mb_tw_read_seen; \
+    threshold:type both, track by_src, count 5, seconds 10; \
+    classtype:attempted-recon; \
+    priority:2; \
+    sid:9999910; rev:1; \
+)
+
+# Correlated alert: FC17 device banner probe followed by write-after-read (30s)
+alert modbus any any -> any any (\
+    msg:"MODBUS active write-access probing - Report Server ID (FC17) followed by write after read"; \
+    flow:to_server,established; \
+    modbus:access write; \
+    flowbits:isset,mb_tw_read_seen; \
+    xbits:isset,mb_tw_fc17_seen,track ip_pair; \
+    threshold:type limit, track by_both, seconds 30, count 1; \
+    classtype:attempted-recon; \
+    priority:1; \
+    sid:9999911; rev:1; \
+)
+
+# Correlated alert: FC06 register write after FC05 coil write on same IP pair (30s)
+# Symmetric pair with 9999913: each rule triggers on its own FC and checks the
+# OTHER xbit (set on a previous Modbus transaction), avoiding same-packet xbits
+# ordering issues. Fires on the minimal case 1 FC06 + 1 FC05.
+alert modbus any any -> any any (\
+    msg:"MODBUS write-access sweep - register (FC06) write after coil (FC05) write in 30s"; \
+    flow:to_server,established; \
+    modbus:function 6; \
+    xbits:isset,mb_tw_wr_coil,track ip_pair; \
+    threshold:type limit, track by_both, seconds 30, count 1; \
+    classtype:attempted-recon; \
+    priority:1; \
+    sid:9999912; rev:1; \
+)
+
+# Correlated alert: FC05 coil write after FC06 register write on same IP pair (30s)
+alert modbus any any -> any any (\
+    msg:"MODBUS write-access sweep - coil (FC05) write after register (FC06) write in 30s"; \
+    flow:to_server,established; \
+    modbus:function 5; \
+    xbits:isset,mb_tw_wr_reg,track ip_pair; \
+    threshold:type limit, track by_both, seconds 30, count 1; \
+    classtype:attempted-recon; \
+    priority:1; \
+    sid:9999913; rev:1; \
+)
