@@ -21,6 +21,7 @@ at the protocol level; OIDA prints both warnings on every run.
 | [`oida-gateway-scan-tcp/oida_knx_tcp_discovery.pcapng`](oida-gateway-scan-tcp/oida_knx_tcp_discovery.pcapng) | supplementary multicast discovery capture, 10 packets |
 | [`oida-gateway-scan-tcp/oida_knx_tcp_discovery.txt`](oida-gateway-scan-tcp/oida_knx_tcp_discovery.txt) | OIDA output for the short TCP discovery scan |
 | [`oida-gateway-scan-udp/`](oida-gateway-scan-udp/) | same attack over a UDP tunnel (bridge lab) |
+| [`oida-gateway-scan-udp/capture_udp.py`](oida-gateway-scan-udp/capture_udp.py) | rootless-safe pcapng capture helper with marker-file shutdown |
 | [`nmap-gateway-scan/`](nmap-gateway-scan/) | fingerprint of the stock Nmap NSE scripts `knx-gateway-discover` / `knx-gateway-info` |
 
 ## Command surface

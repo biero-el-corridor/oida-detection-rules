@@ -11,7 +11,7 @@ Trois empreintes KNXnet/IP, dossiers sous [`knx/`](knx/) :
 
 | Empreinte | Dossier | SIDs | Transport |
 | --- | --- | --- | --- |
-| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999969 | tunnel TCP/3671, balayage 255 adresses |
+| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999966, 9999969 | tunnel TCP/3671, balayage 255 adresses |
 | OIDA `--gateway-scan --no-nat` (UDP) | [`knx/oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/) | 9999974-9999977 | tunnel UDP, lab bridge podman `knxlab`, port data éphémère |
 | Nmap NSE `knx-gateway-discover`/`info` | [`knx/nmap-gateway-scan/`](knx/nmap-gateway-scan/) | 9999970-9999973 | 2 requêtes core UDP (SEARCH multicast + DESCRIPTION) |
 
@@ -56,7 +56,7 @@ bout sur Wazuh manager + agent 4.14.12.
 
 ## Plages de SIDs KNX (conventions du dépôt)
 
-- KNXnet/IP (OIDA TCP) : `9999960`–`9999969`
+- KNXnet/IP (OIDA TCP) : `9999960`–`9999966`, `9999969`
 - KNXnet/IP (Nmap NSE) : `9999970`–`9999973`
 - KNXnet/IP (OIDA UDP) : `9999974`–`9999977`
 

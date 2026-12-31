@@ -29,14 +29,32 @@ podman run -d --name knx-udp-lab --network knxlab --ip 10.99.0.2 \
   -v ~/oida/docker/mocks/services/knx/server-config.xml:/config/server-config.xml:ro \
   -v ~/oida/docker/mocks/services/knx/datapoints.xml:/config/datapoints.xml:ro \
   calimeroproject/knxserver:latest /config/server-config.xml
-# attacker (python:3.13 container, OIDA venv mounted, tcpdump for the capture):
+# attacker (Python 3.13 container, OIDA venv and capture helper mounted):
 podman run --rm --network knxlab --cap-add NET_RAW \
-  -v /home/yfa/venv-oida:/home/yfa/venv-oida:ro -v <output>:/out \
-  docker.io/library/python:3.13-slim sh -c 'apt-get install -y tcpdump && \
-  export PYTHONPATH=/home/yfa/venv-oida/lib/python3.13/site-packages && \
-  tcpdump -i eth0 port 3671 -w /out/oida_knx_gateway_scan_udp.pcapng & \
-  python3 -u -m oida knx 10.99.0.2 -p 3671 --no-nat --gateway-scan -r 1.1.1-1.1.30'
+  -v /home/yfa/venv-oida:/home/yfa/venv-oida:ro \
+  -v "$PWD/knx/oida-gateway-scan-udp/capture_udp.py:/capture_udp.py:ro" \
+  -v <output>:/out \
+  docker.io/library/python:3.13-slim sh -c '
+    export PYTHONPATH=/home/yfa/venv-oida/lib/python3.13/site-packages
+    rm -f /out/.capture-stop
+    python3 /capture_udp.py /out/oida_knx_gateway_scan_udp.pcapng 3600 /out/.capture-stop &
+    capture_pid=$!
+    python3 -u -m oida knx 10.99.0.2 -p 3671 --no-nat --gateway-scan -r 1.1.1-1.1.30
+    scan_rc=$?
+    touch /out/.capture-stop
+    wait "$capture_pid"
+    capture_rc=$?
+    rm -f /out/.capture-stop
+    if [ "$capture_rc" -ne 0 ]; then
+      exit "$capture_rc"
+    fi
+    exit "$scan_rc"
+  '
 ```
+
+`capture_udp.py` flushes every packet to a pcapng file and stops through a
+marker file, avoiding rootless `tcpdump` signal restrictions. The 3600-second
+duration is only a safety limit; the capture stops when OIDA exits.
 
 Reference capture: `oida_knx_gateway_scan_udp.pcapng` (764 packets, container
 `eth0`, EN10MB linktype so replayable by Suricata 7 offline). It contains one
@@ -70,7 +88,7 @@ sequenceDiagram
         G-->>O: TUNNELING_REQUEST (0x0420) cEMI 2e 00 B0 60 APCI 0x0080
         G-->>O: TUNNELING_ACK (0x0421)
     end
-    O->>G: DISCONNECT_REQUEST (0x020b)
+    O->>G: DISCONNECT_REQUEST (0x0209)
 ```
 
 ## Rules (SIDs 9999974-9999977)

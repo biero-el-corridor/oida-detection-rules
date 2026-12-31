@@ -182,7 +182,7 @@ Three KNXnet/IP fingerprints, folders under [`knx/`](knx/):
 
 | Fingerprint | Folder | SIDs | Transport |
 | --- | --- | --- | --- |
-| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999969 | TCP tunnel/3671, 255-address bus sweep |
+| OIDA `--gateway-scan --tcp` | [`knx/oida-gateway-scan-tcp/`](knx/oida-gateway-scan-tcp/) | 9999960-9999966, 9999969 | TCP tunnel/3671, 255-address bus sweep |
 | OIDA `--gateway-scan --no-nat` (UDP) | [`knx/oida-gateway-scan-udp/`](knx/oida-gateway-scan-udp/) | 9999974-9999977 | UDP tunnel, podman bridge lab `knxlab`, ephemeral data port |
 | Nmap NSE `knx-gateway-discover`/`info` | [`knx/nmap-gateway-scan/`](knx/nmap-gateway-scan/) | 9999970-9999973 | 2 core UDP requests (multicast SEARCH + DESCRIPTION) |
 
@@ -237,7 +237,7 @@ Conventions:
   - OPC UA: `9999930`–`9999950`
   - CoAP: `9999980`–`9999989`
   - EtherNet/IP: `9999992`–`9999997`
-  - KNXnet/IP (OIDA TCP): `9999960`–`9999969`
+  - KNXnet/IP (OIDA TCP): `9999960`–`9999966`, `9999969`
   - KNXnet/IP (Nmap NSE): `9999970`–`9999973`
   - KNXnet/IP (OIDA UDP): `9999974`–`9999977`
 - `classtype:attempted-recon`; priorities 1 (correlated fingerprint), 2

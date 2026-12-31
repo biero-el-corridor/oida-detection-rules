@@ -6,7 +6,7 @@
     "layer": "4.5"
   },
   "domain": "ics-attack",
-  "description": "Comportement de oida knx <IP> -p 3671 --gateway-scan --tcp (OIDA 1.0.6) : découverte des passerelles en unicast DESCRIPTION_REQUEST puis multicast SEARCH_REQUEST_EXTENDED et SEARCH_REQUEST, ouverture d'un tunnel TCP par CONNECT_REQUEST et balayage de 255 adresses individuelles avec DeviceDescriptorRead sur TUNNELING_REQUEST. Dans la capture TCP principale réalisée sur lo, les requêtes multicast parties par une autre interface sont absentes ; elles sont présentes dans la capture TCP complémentaire de découverte et dans la capture UDP sur eth0. Détecté par les SIDs Suricata 9999960-9999969, corrélation 9999969 sur xbits knx_tcp_connect + knx_scan_probe.",
+  "description": "Comportement de oida knx <IP> -p 3671 --gateway-scan --tcp (OIDA 1.0.6) : découverte des passerelles en unicast DESCRIPTION_REQUEST puis multicast SEARCH_REQUEST_EXTENDED et SEARCH_REQUEST, ouverture d'un tunnel TCP par CONNECT_REQUEST et balayage de 255 adresses individuelles avec DeviceDescriptorRead sur TUNNELING_REQUEST. Dans la capture TCP principale réalisée sur lo, les requêtes multicast parties par une autre interface sont absentes ; elles sont présentes dans la capture TCP complémentaire de découverte et dans la capture UDP sur eth0. Détecté par les SIDs Suricata 9999960-9999966 et 9999969, corrélation 9999969 sur xbits knx_tcp_connect + knx_scan_probe.",
   "filters": {
     "platforms": ["Linux", "Windows", "Embedded", "Network Devices"]
   },

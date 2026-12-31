@@ -131,13 +131,13 @@ KNXnet/IP :
 
 | SID | Correspondance | Priorité | Alertes sur la capture de référence |
 | --- | --- | --- | --- |
-| `9999960` | CONNECT_REQUEST `06 10 02 05`, port libre ; `noalert` (xbit seul) ; pose `xbits knx_tcp_connect` | 3 | 0 (noalert) |
-| `9999961` | sonde de scan : TUNNELING_REQUEST, cEMI `11 00 B0 60`, APCI `00 80`, port libre ; pose `xbits knx_scan_probe` | 3 | 261 |
+| `9999960` | CONNECT_REQUEST `06 10 02 05 00 1A`, port libre ; `noalert` (xbit seul) ; pose `xbits knx_tcp_connect` | 3 | 0 (noalert) |
+| `9999961` | sonde de scan : TUNNELING_REQUEST `06 10 04 20 00 14`, cEMI `11 00 B0 60`, APCI `00 80`, port libre ; pose `xbits knx_scan_probe` | 3 | 261 |
 | `9999962` | même sonde avec `threshold` : >= 20 sondes en 600 s depuis une source | 2 | 3 |
-| `9999963` | SEARCH_REQUEST `06 10 02 01` vers 224.0.23.12, port libre (UDP multicast) ; pose `xbits knx_search` | 3 | absent de la capture `lo` |
+| `9999963` | SEARCH_REQUEST `06 10 02 01 00 0E` vers 224.0.23.12, port libre (UDP multicast) ; pose `xbits knx_search` | 3 | absent de la capture `lo` |
 | `9999966` | SEARCH_REQUEST_EXTENDED `06 10 02 0B 00 14` + HPAI `08 01` + SRP `06 04 01 02 06 07`, multicast, port libre | 3 | 0 sur le pcap `lo` ; 1 sur les pcaps de découverte UDP et TCP |
-| `9999964` | DESCRIPTION_REQUEST `06 10 02 03` TCP, port libre | 3 | 0 (cette capture utilise l'UDP) |
-| `9999965` | DESCRIPTION_REQUEST UDP, port libre | 3 | 1 |
+| `9999964` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` TCP, port libre | 3 | 0 (cette capture utilise l'UDP) |
+| `9999965` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` UDP, port libre | 3 | 1 |
 | `9999969` | corrélation : `knx_tcp_connect` ET `knx_scan_probe` pour la même paire IP, limitée à 1 alerte / 60 s | 1 | 26 |
 
 Validation (Suricata 7.0.10, rejeu hors ligne de la capture de référence) :

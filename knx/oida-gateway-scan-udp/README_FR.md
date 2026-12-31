@@ -26,14 +26,33 @@ podman run -d --name knx-udp-lab --network knxlab --ip 10.99.0.2 \
   -v ~/oida/docker/mocks/services/knx/server-config.xml:/config/server-config.xml:ro \
   -v ~/oida/docker/mocks/services/knx/datapoints.xml:/config/datapoints.xml:ro \
   calimeroproject/knxserver:latest /config/server-config.xml
-# attaquant (conteneur python:3.13, venv OIDA monté, tcpdump pour la capture) :
+# attaquant (conteneur Python 3.13, venv OIDA et script de capture montés) :
 podman run --rm --network knxlab --cap-add NET_RAW \
-  -v /home/yfa/venv-oida:/home/yfa/venv-oida:ro -v <sortie>:/out \
-  docker.io/library/python:3.13-slim sh -c 'apt-get install -y tcpdump && \
-  export PYTHONPATH=/home/yfa/venv-oida/lib/python3.13/site-packages && \
-  tcpdump -i eth0 port 3671 -w /out/oida_knx_gateway_scan_udp.pcapng & \
-  python3 -u -m oida knx 10.99.0.2 -p 3671 --no-nat --gateway-scan -r 1.1.1-1.1.30'
+  -v /home/yfa/venv-oida:/home/yfa/venv-oida:ro \
+  -v "$PWD/knx/oida-gateway-scan-udp/capture_udp.py:/capture_udp.py:ro" \
+  -v <sortie>:/out \
+  docker.io/library/python:3.13-slim sh -c '
+    export PYTHONPATH=/home/yfa/venv-oida/lib/python3.13/site-packages
+    rm -f /out/.capture-stop
+    python3 /capture_udp.py /out/oida_knx_gateway_scan_udp.pcapng 3600 /out/.capture-stop &
+    capture_pid=$!
+    python3 -u -m oida knx 10.99.0.2 -p 3671 --no-nat --gateway-scan -r 1.1.1-1.1.30
+    scan_rc=$?
+    touch /out/.capture-stop
+    wait "$capture_pid"
+    capture_rc=$?
+    rm -f /out/.capture-stop
+    if [ "$capture_rc" -ne 0 ]; then
+      exit "$capture_rc"
+    fi
+    exit "$scan_rc"
+  '
 ```
+
+`capture_udp.py` écrit chaque paquet immédiatement dans un fichier pcapng et
+s'arrête via un fichier marqueur, ce qui évite les restrictions de signaux de
+`tcpdump` en rootless. La durée de 3600 secondes n'est qu'une limite de
+sécurité : la capture s'arrête à la fin d'OIDA.
 
 Capture de référence : `oida_knx_gateway_scan_udp.pcapng` (764 paquets, `eth0` du
 conteneur, linktype EN10MB donc relisible par Suricata 7 hors ligne). Elle
@@ -67,7 +86,7 @@ sequenceDiagram
         G-->>O: TUNNELING_REQUEST (0x0420) cEMI 2e 00 B0 60 APCI 0x0080
         G-->>O: TUNNELING_ACK (0x0421)
     end
-    O->>G: DISCONNECT_REQUEST (0x020b)
+    O->>G: DISCONNECT_REQUEST (0x0209)
 ```
 
 ## Règles (SIDs 9999974-9999977)

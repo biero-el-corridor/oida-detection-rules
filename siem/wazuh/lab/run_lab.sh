@@ -38,15 +38,20 @@ if [ "${1:-}" = "--cleanup" ]; then
   exit 0
 fi
 
-# 1. Rejouer les pcaps KNX dans Suricata pour produire eve.json
+# 1. Régénérer les règles puis rejouer les pcaps KNX dans Suricata.
+make -C "$REPO" rules
 mkdir -p "$WORK"
 for t in "knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng tcp" \
          "knx/nmap-gateway-scan/nmap_knx_nse.pcapng nmap" \
          "knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.pcapng udp"; do
   set -- $t
   rm -rf "$WORK/$2"; mkdir -p "$WORK/$2"
-  suricata -r "$REPO/$1" -S "$REPO/oida_detection.rules" -l "$WORK/$2" \
-    --runmode single -k none --set app-layer.protocols.enip.enabled=yes >/dev/null 2>&1
+  if ! suricata -r "$REPO/$1" -S "$REPO/oida_detection.rules" -l "$WORK/$2" \
+    --runmode single -k none --set app-layer.protocols.enip.enabled=yes \
+    >"$WORK/$2/suricata.log" 2>&1; then
+    cat "$WORK/$2/suricata.log" >&2
+    exit 1
+  fi
 done
 cat "$WORK/tcp/eve.json" "$WORK/nmap/eve.json" "$WORK/udp/eve.json" \
   | grep '"event_type":"alert"' > "$WORK/eve-alerts.json"
@@ -57,7 +62,21 @@ podman network create "$NET" >/dev/null 2>&1 || true
 podman rm -f "$AGENT" "$MANAGER" >/dev/null 2>&1 || true
 podman run -d --name "$MANAGER" --network "$NET" \
   "docker.io/wazuh/wazuh-manager:$VERSION" >/dev/null
-sleep 40
+manager_ready=0
+for _ in $(seq 1 40); do
+  status=$(podman exec "$MANAGER" /var/ossec/bin/wazuh-control status 2>/dev/null || true)
+  if grep -q 'wazuh-analysisd is running' <<<"$status" &&
+     grep -q 'wazuh-remoted is running' <<<"$status"; then
+    manager_ready=1
+    break
+  fi
+  sleep 3
+done
+if [ "$manager_ready" -ne 1 ]; then
+  echo "ERREUR : manager Wazuh pas prêt." >&2
+  podman logs "$MANAGER" >&2 || true
+  exit 1
+fi
 podman cp "$REPO/siem/wazuh/rules/knx_suricata_rules.xml" \
   "$MANAGER":/var/ossec/etc/rules/knx_suricata_rules.xml
 podman exec "$MANAGER" sh -c \
@@ -69,15 +88,36 @@ podman exec "$MANAGER" sh -c \
 #    dès le démarrage
 podman run -d --name "$AGENT" --network "$NET" \
   "docker.io/wazuh/wazuh-agent:$VERSION" >/dev/null
-sleep 10
+agent_ready=0
+for _ in $(seq 1 30); do
+  if podman exec "$AGENT" test -x /var/ossec/bin/wazuh-control 2>/dev/null; then
+    agent_ready=1
+    break
+  fi
+  sleep 3
+done
+if [ "$agent_ready" -ne 1 ]; then
+  echo "ERREUR : agent Wazuh pas prêt." >&2
+  podman logs "$AGENT" >&2 || true
+  exit 1
+fi
 podman cp "$LAB_DIR/agent-ossec.conf" "$AGENT":/var/ossec/etc/ossec.conf
 podman exec "$AGENT" sh -c \
   'chown root:wazuh /var/ossec/etc/ossec.conf && chmod 660 /var/ossec/etc/ossec.conf &&
    mkdir -p /var/ossec/logs/suricata && touch /var/ossec/logs/suricata/eve.json &&
    /var/ossec/bin/wazuh-control restart >/dev/null 2>&1'
-sleep 35
-if [ "$(podman exec "$AGENT" sh -c 'wc -c < /var/ossec/etc/client.keys')" -eq 0 ]; then
+enrolled=0
+for _ in $(seq 1 40); do
+  keys_size=$(podman exec "$AGENT" sh -c 'wc -c < /var/ossec/etc/client.keys' 2>/dev/null || echo 0)
+  if [ "${keys_size:-0}" -gt 0 ]; then
+    enrolled=1
+    break
+  fi
+  sleep 3
+done
+if [ "$enrolled" -ne 1 ]; then
   echo "ERREUR : agent non enrôlé." >&2
+  podman logs "$AGENT" >&2 || true
   exit 1
 fi
 
@@ -96,7 +136,7 @@ if [ "$connected" -ne 1 ]; then
   echo "ERREUR : agent enrôlé mais jamais connecté au manager." >&2
   exit 1
 fi
-sleep 15 # laisser le rechargement de la configuration partagée se terminer
+# L'attente du nombre exact d'alertes ci-dessous couvre la propagation.
 
 echo "Agent connecté. Injection d'eve.json..."
 podman exec -i "$AGENT" sh -c 'cat >> /var/ossec/logs/suricata/eve.json' \
