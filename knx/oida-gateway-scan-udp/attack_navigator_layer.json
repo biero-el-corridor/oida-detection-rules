@@ -1,0 +1,83 @@
+{
+  "name": "Empreinte OIDA KNX --gateway-scan en tunnel UDP (--no-nat)",
+  "versions": {
+    "attack": "17",
+    "navigator": "5.2.0",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Comportement empreinté pour oida knx <IP> -p 3671 --gateway-scan --no-nat en tunnel UDP (OIDA 1.0.6, lab bridge podman knxlab) : CONNECT_REQUEST (0x0205) pour ouvrir le tunnel, puis rafale de TUNNELING_REQUEST DeviceDescriptorRead (0x0420, cEMI 2E 00 B0 60, APCI 00 80) sur le port data éphémère pour balayer les adresses de bus 1.1.1-1.1.255. La découverte (SEARCH_REQUEST_EXTENDED, SEARCH_REQUEST multicast, DESCRIPTION_REQUEST) déclenche aussi les SIDs 9999966/9999963/9999965/9999970/9999971/9999973. Détecté par les SIDs Suricata 9999974-9999977, corrélation 9999977 sur xbits knx_udp_connect + knx_udp_probe.",
+  "filters": {
+    "platforms": [
+      "Linux",
+      "Windows",
+      "Network Devices"
+    ]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showSubtechniques": false
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T0840",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "Ouverture du tunnel UDP par CONNECT_REQUEST puis balayage du bus en TUNNELING_REQUEST sur port data éphémère (SIDs 9999974/9999975/9999976, corrélation 9999977)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T0846",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "Balayage des adresses de bus 1.1.1-1.1.255 par DeviceDescriptorRead répétés (SID 9999975, rafale SID 9999976)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T0846.003",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "SEARCH_REQUEST_EXTENDED et SEARCH_REQUEST multicast 224.0.23.12:3671 émis par OIDA (SIDs 9999966/9999963/9999970)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T0888",
+      "tactic": "discovery",
+      "color": "#ff6666ff",
+      "comment": "DESCRIPTION_REQUEST : informations de la passerelle (nom, adresse KNX, série, MAC, services) pendant la découverte (SIDs 9999965/9999971, corrélation 9999973)",
+      "enabled": true,
+      "metadata": [],
+      "links": [],
+      "showSubtechniques": false
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ff6666ff",
+      "#ffe766ff"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [],
+  "metadata": [],
+  "links": [],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubTechniquesWithParent": false
+}

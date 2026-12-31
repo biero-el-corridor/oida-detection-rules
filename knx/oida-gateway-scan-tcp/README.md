@@ -1,205 +1,246 @@
-# KNXnet/IP - empreinte OIDA `--gateway-scan`
+# KNXnet/IP - OIDA `--gateway-scan` fingerprint (TCP)
 
-Contenu de détection pour le balayage de passerelles effectué par OIDA :
+English version. French version: [`README_FR.md`](README_FR.md).
+
+Detection content for the gateway scan performed by OIDA:
 
 ```bash
 oida knx 127.0.0.1 -p 3671 --gateway-scan --tcp
 ```
 
-Référence : OIDA 1.0.6 (`oida-ics[knx]`, xknx), contre le mock KNXnet/IP OIDA
-(Calimero) sur 127.0.0.1:3671, avec les BCU émulés 1.1.1 à 1.1.5 et 1.1.10.
-Capture de référence : `oida_knx_gateway_scan.pcapng` (3256 paquets, capturés
-sur `lo`, linktype EN10MB afin que Suricata puisse la relire hors ligne).
+Reference: OIDA 1.0.6 (`oida-ics[knx]`, xknx), against the OIDA KNXnet/IP mock
+(Calimero) on 127.0.0.1:3671, with emulated BCUs 1.1.1 to 1.1.5 and 1.1.10.
+Reference capture: `oida_knx_gateway_scan.pcapng` (3256 packets, captured on
+`lo`, EN10MB linktype so Suricata can replay it offline).
 
-Pour la surface de commande complète d'`oida knx`, voir la carte des
-capacités du protocole dans [`../README.md`](../README.md). Cette page ne
-couvre que l'empreinte `--gateway-scan` et ses règles Suricata.
+Capture scope: OIDA also sends multicast SEARCH_REQUEST_EXTENDED and
+SEARCH_REQUEST during discovery, but they leave through another interface and
+are not present in this `lo` pcap. The sequence below describes the command
+behaviour.
 
-## Ce que fait `--gateway-scan`
+Supplementary discovery capture: `oida_knx_tcp_discovery.pcapng` (10 UDP
+packets on the attacker container's `eth0`, EN10MB) and
+`oida_knx_tcp_discovery.txt`. It was recorded on `knxlab` with
+`oida knx 10.99.0.2 -p 3671 --gateway-scan --tcp -r 1.1.1-1.1.1 --timeout 2`
+(attacker 10.99.0.10, mock 10.99.0.2). It contains both multicast request
+types, DESCRIPTION_REQUEST and the gateway responses.
 
-1. Ouvre un **tunnel TCP** KNXnet/IP vers la passerelle : `CONNECT_REQUEST`
-   (0x0205), `CONNECT_RESPONSE` (0x0206), puis les keepalives
-   `CONNECTIONSTATE` (0x0207/0x0208).
-2. Balaye **255 adresses individuelles** (1.1.1 à 1.1.255) à travers le tunnel :
-   un `TUNNELING_REQUEST` (0x0420) par adresse, portant une trame cEMI
-   `L_Data.req` avec l'APCI `0x0080` (`A_DeviceDescriptor_Read`).
-3. Interroge la passerelle elle-même avec `DESCRIPTION_REQUEST` (0x0203) :
-   nom, adresse MAC, numéro de série, adresse KNX, services supportés.
-4. Cherche les passerelles KNX/IP par **multicast** : `SEARCH_REQUEST`
-   (0x0201) vers 224.0.23.12:3671.
+For the full `oida knx` command surface, see the protocol capability map in
+[`../README.md`](../README.md). This page only covers the `--gateway-scan`
+fingerprint and its Suricata rules.
 
-KNX n'a ni chiffrement ni authentification : chaque trame est en clair, le
-comportement complet est donc visible sur le fil.
+## What `--gateway-scan` does
 
-## Dialogue client-serveur
+1. Opens a KNXnet/IP **TCP tunnel** to the gateway: `CONNECT_REQUEST`
+   (0x0205), `CONNECT_RESPONSE` (0x0206), then `CONNECTIONSTATE`
+   (0x0207/0x0208) keepalives.
+2. Sweeps **255 individual addresses** (1.1.1 to 1.1.255) through the tunnel:
+   one `TUNNELING_REQUEST` (0x0420) per address, carrying a cEMI
+   `L_Data.req` frame with APCI `0x0080` (`A_DeviceDescriptor_Read`).
+3. Queries the gateway itself with `DESCRIPTION_REQUEST` (0x0203): name,
+   MAC address, serial number, KNX address, supported services.
+4. Looks for KNX/IP gateways via **multicast**: `SEARCH_REQUEST_EXTENDED`
+   (0x020B) and `SEARCH_REQUEST` (0x0201) to 224.0.23.12:3671.
 
-`--gateway-scan` est un **dialogue client-serveur** entre OIDA (le client) et
-la passerelle KNXnet/IP (le serveur), en quatre phases. La passerelle accuse
-chaque requête, l'échange est donc totalement déterministe :
+KNX has neither encryption nor authentication: every frame is plaintext, so
+the whole behaviour is visible on the wire.
 
-1. **Infos passerelle** : `DESCRIPTION_REQUEST` en unicast pour apprendre nom,
-   MAC, n° de série et services supportés.
-2. **Découverte des passerelles** : `SEARCH_REQUEST` en multicast pour que
-   chaque passerelle du segment réponde.
-3. **Ouverture du tunnel** : `CONNECT_REQUEST`/`CONNECT_RESPONSE` en TCP/3671,
-   puis keepalives `CONNECTIONSTATE`.
-4. **Balayage du bus** : un `TUNNELING_REQUEST` par adresse individuelle,
-   chacun accusé par un `TUNNELING_ACK`.
+## Client-server dialogue
+
+`--gateway-scan` is a **client-server dialogue** between OIDA (the client) and
+the KNXnet/IP gateway (the server), in four phases. The gateway acknowledges
+every request, so the exchange is fully deterministic:
+
+1. **Gateway info**: unicast `DESCRIPTION_REQUEST` to learn name, MAC, serial
+   number and supported services.
+2. **Gateway discovery**: multicast `SEARCH_REQUEST` so every gateway on the
+   segment answers.
+3. **Tunnel setup**: `CONNECT_REQUEST`/`CONNECT_RESPONSE` on TCP/3671, then
+   `CONNECTIONSTATE` keepalives.
+4. **Bus sweep**: one `TUNNELING_REQUEST` per individual address, each
+   acknowledged by a `TUNNELING_ACK`.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant O as OIDA (--gateway-scan --tcp)
-    participant G as Passerelle KNXnet/IP
+    participant G as KNXnet/IP gateway
 
-    Note over O,G: 1. Infos passerelle (UDP/3671)
+    Note over O,G: 1. Gateway info (UDP/3671)
     O->>G: DESCRIPTION_REQUEST (0x0203)
-    G-->>O: DESCRIPTION_RESPONSE (0x0204) nom, MAC, serie, services
+    G-->>O: DESCRIPTION_RESPONSE (0x0204) name, MAC, serial, services
 
-    Note over O,G: 2. Découverte des passerelles (UDP multicast)
+    Note over O,G: 2. Gateway discovery (UDP multicast)
+    O->>G: SEARCH_REQUEST_EXTENDED (0x020B) -> 224.0.23.12:3671
+    G-->>O: SEARCH_RESPONSE_EXTENDED (0x020C)
     O->>G: SEARCH_REQUEST (0x0201) -> 224.0.23.12:3671
     G-->>O: SEARCH_RESPONSE (0x0202)
 
-    Note over O,G: 3. Tunnel TCP sur le port 3671
+    Note over O,G: 3. TCP tunnel on port 3671
     O->>G: CONNECT_REQUEST (0x0205)
-    G-->>O: CONNECT_RESPONSE (0x0206) id de canal
+    G-->>O: CONNECT_RESPONSE (0x0206) channel id
     O->>G: CONNECTIONSTATE_REQUEST (0x0207)
     G-->>O: CONNECTIONSTATE_RESPONSE (0x0208)
 
-    Note over O,G: 4. Balayage du bus, une sonde par adresse
-    loop 1.1.1 à 1.1.255
+    Note over O,G: 4. Bus sweep, one probe per address
+    loop 1.1.1 to 1.1.255
         O->>G: TUNNELING_REQUEST (0x0420) cEMI L_Data.req APCI 0x0080
         G-->>O: TUNNELING_ACK (0x0421)
     end
 ```
 
-## Séquence de trames observée
+## Observed frame sequence
 
-### Anatomie de l'en-tête KNXnet/IP (6 octets, toujours identique)
+### KNXnet/IP header anatomy (6 bytes, always identical)
 
 ```text
-offset  octets   champ
-──────  ───────  ─────────────────────────────────────────────────────
-0       06       longueur de l'en-tête : 6 octets (champ auto-descriptif)
-1       10       version du protocole : 0x10 = version 1.0 (nibbles 1 et 0)
-2-3     xx xx    type de service (16 bits) : octet haut = famille, octet bas = service
-4-5     xx xx    longueur totale de la trame, en-tête compris (16 bits, big-endian)
+offset  bytes   field
+──────  ──────  ─────────────────────────────────────────────────────
+0       06       header length: 6 bytes (self-describing field)
+1       10       protocol version: 0x10 = version 1.0 (nibbles 1 and 0)
+2-3     xx xx    service type (16 bits): high byte = family, low byte = service
+4-5     xx xx    total frame length, header included (16 bits, big-endian)
 ```
 
-Familles de services (octet haut du type de service) : `02 xx` = **core**
-(découverte, description, connexion), `03 xx` = gestion des appareils,
-`04 xx` = tunneling (transport du bus), `05 xx` = routage. Exemples :
+Service families (high byte of the service type): `02 xx` = **core**
+(discovery, description, connection), `03 xx` = device management,
+`04 xx` = tunneling (bus transport), `05 xx` = routing. Examples:
 `02 01` SEARCH_REQUEST, `02 03` DESCRIPTION_REQUEST, `02 05` CONNECT_REQUEST,
 `04 20` TUNNELING_REQUEST.
 
-| Service | Code | Rôle |
+| Service | Code | Role |
 | --- | --- | --- |
-| SEARCH_REQUEST | `0x0201` | découverte des passerelles, UDP multicast 224.0.23.12:3671 |
-| DESCRIPTION_REQUEST | `0x0203` | informations sur la passerelle (UDP unicast dans cette capture) |
-| CONNECT_REQUEST | `0x0205` | ouverture du tunnel TCP |
-| CONNECTIONSTATE_REQ/RESP | `0x0207`/`0x0208` | keepalive du tunnel |
-| TUNNELING_REQUEST | `0x0420` | une par adresse balayée (sonde de scan) |
-| TUNNELING_ACK | `0x0421` | accusé de réception de chaque requête |
+| SEARCH_REQUEST | `0x0201` | gateway discovery, UDP multicast 224.0.23.12:3671 |
+| DESCRIPTION_REQUEST | `0x0203` | gateway information (UDP unicast in this capture) |
+| CONNECT_REQUEST | `0x0205` | TCP tunnel opening |
+| CONNECTIONSTATE_REQ/RESP | `0x0207`/`0x0208` | tunnel keepalive |
+| TUNNELING_REQUEST | `0x0420` | one per swept address (scan probe) |
+| TUNNELING_ACK | `0x0421` | acknowledgement of each request |
 
-Sonde de scan (`flow:to_server`, TCP/3671), octets depuis le début de la trame
-KNXnet/IP :
+Scan probe (`flow:to_server`, TCP/3671), bytes from the start of the
+KNXnet/IP frame:
 
 ```text
-06 10 04 20              en-tête KNXnet/IP, service TUNNELING_REQUEST
-04 <canal> <seq> 00       en-tête de tunneling (4 octets), puis cEMI :
-11 00 B0 60              offset 10 : cEMI L_Data.req (0x11), drapeaux 0xB060
-60 11 01 11 <NN>         corps du cEMI : contrôle 0x60, src 1.1.1, dst 1.1.<NN> (balayée)
-00 80                    offset 18 : APCI 0x0080 A_DeviceDescriptor_Read
+06 10 04 20              KNXnet/IP header, TUNNELING_REQUEST service
+04 <channel> <seq> 00    tunneling header (4 bytes), then cEMI:
+11 00 B0 60              offset 10: cEMI L_Data.req (0x11), flags 0xB060
+60 11 01 11 <NN>         cEMI body: control 0x60, src 1.1.1, dst 1.1.<NN> (swept)
+00 80                    offset 18: APCI 0x0080 A_DeviceDescriptor_Read
 ```
 
-## Règles
+## Rules
 
-| SID | Correspondance | Priorité | Alertes sur la capture de référence |
+Rev 3 (FP hardening): each rule's content includes the exact total frame
+length (CONNECT 00 1A, probe 00 14, SEARCH/DESCRIPTION 00 0E).
+Rev 2 (review feedback): ports freed, CONNECT in `noalert` (xbit only).
+
+| SID | Match | Priority | Alerts on reference capture |
 | --- | --- | --- | --- |
-| `9999960` | CONNECT_REQUEST `06 10 02 05`, port libre ; `noalert` (xbit seul) ; pose `xbits knx_tcp_connect` | 3 | 0 (noalert) |
-| `9999961` | sonde de scan : TUNNELING_REQUEST, cEMI `11 00 B0 60`, APCI `00 80`, port libre ; pose `xbits knx_scan_probe` | 3 | 261 |
-| `9999962` | même sonde avec `threshold` : >= 20 sondes en 600 s depuis une source | 2 | 3 |
-| `9999963` | SEARCH_REQUEST `06 10 02 01` vers 224.0.23.12, port libre (UDP multicast) ; pose `xbits knx_search` | 3 | absent de la capture `lo` |
-| `9999964` | DESCRIPTION_REQUEST `06 10 02 03` TCP, port libre | 3 | 0 (cette capture utilise l'UDP) |
-| `9999965` | DESCRIPTION_REQUEST UDP, port libre | 3 | 1 |
-| `9999969` | corrélation : `knx_tcp_connect` ET `knx_scan_probe` pour la même paire IP, limitée à 1 alerte / 60 s | 1 | 2 |
+| `9999960` | CONNECT_REQUEST `06 10 02 05 00 1A`, free port; `noalert` (xbit only); sets `xbits knx_tcp_connect` | 3 | 0 (noalert) |
+| `9999961` | scan probe: TUNNELING_REQUEST `06 10 04 20 00 14`, cEMI `11 00 B0 60`, APCI `00 80`, free port; sets `xbits knx_scan_probe` | 3 | 261 |
+| `9999962` | same probe with `threshold`: >= 20 probes in 600 s from one source | 2 | 3 |
+| `9999963` | SEARCH_REQUEST `06 10 02 01 00 0E` to 224.0.23.12, free port (UDP multicast); sets `xbits knx_search` | 3 | absent from the `lo` capture |
+| `9999966` | SEARCH_REQUEST_EXTENDED `06 10 02 0B 00 14` + HPAI `08 01` + SRP `06 04 01 02 06 07`, multicast, free port | 3 | 0 on the `lo` pcap; 1 on the UDP and TCP discovery pcaps |
+| `9999964` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` TCP, free port | 3 | 0 (this capture uses UDP) |
+| `9999965` | DESCRIPTION_REQUEST `06 10 02 03 00 0E` UDP, free port | 3 | 1 |
+| `9999969` | correlation: `knx_tcp_connect` AND `knx_scan_probe` on the same IP pair, limited to 1 alert / 60 s | 1 | 26 |
 
-Validation (Suricata 7.0.10, rejeu hors ligne de la capture de référence) :
+Validation (Suricata 7.0.10, offline replay of the reference capture):
 
 ```bash
+cat knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  knx/oida-gateway-scan-udp/oida_knx_gateway_scan_udp.rules \
+  knx/nmap-gateway-scan/nmap_knx_nse.rules > /tmp/oida-knx.rules
+rm -rf /tmp/suri-knx && mkdir -p /tmp/suri-knx
 suricata -r knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.pcapng \
-  -S knx/oida-gateway-scan-tcp/oida_knx_gateway_scan.rules \
+  -S /tmp/oida-knx.rules \
   -l /tmp/suri-knx --runmode single -k none
-grep -o '999996.' /tmp/suri-knx/eve.json | sort | uniq -c
+grep -oE '99999(6[0-9]|7[0-9])' /tmp/suri-knx/eve.json | sort | uniq -c
 ```
 
-Obtenu (rev 2, jeu global `make test-knx`) : `9999961` x261, `9999962` x3,
-`9999965` x1, `9999969` x2. `9999960` ne logge plus (noalert, xbit seul). Les compteurs sont élevés parce qu'une capture sur `lo` contient
-les deux sens de chaque paquet. La fenêtre de 600 s sur `9999962` est justifiée
-par la durée mesurée du scan : cette capture dure 1539 s (255 adresses balayées
-avec leurs timeouts), donc une fenêtre de 60 s raterait le balayage réel.
+Observed (current rules, complete KNX rule set): `9999961` x261,
+`9999962` x3, `9999965` x1, `9999969` x26, plus Nmap rule `9999971` x1
+(same DESCRIPTION_REQUEST shape). `9999960` no longer logs (noalert, xbit
+only). Counts are high because a capture on `lo` contains both directions of
+every packet. Correlation 9999969 is limited to 1 alert / 60 s per IP pair:
+26 alerts over the 1539 s capture. The 600 s window on `9999962` is justified
+by the measured scan duration (255 addresses swept with their timeouts), so
+a 60 s window would miss the real sweep.
 
-## Faux positifs
+## Supplementary discovery validation
 
-- Les outils d'ingénierie (ETS) envoient aussi des SEARCH_REQUEST et des
-  DESCRIPTION_REQUEST ; les règles atomiques multicast/description seules sont
-  des signaux faibles.
-- La valeur de l'empreinte est la **combinaison** : un tunnel TCP plus des
-  centaines de DeviceDescriptorRead vers des adresses balayées (9999962) et
-  l'alerte corrélée 9999969. Une lecture unique par un IHM n'atteint pas le
-  seuil.
-- `9999963` ne tire que si la capture inclut une vraie interface
-  (`tcpdump -i <interface>`, pas `-i lo`) : le multicast part sur l'interface
-  externe.
+`make test-knx-discovery` replays the 10-packet `eth0` capture with the global
+rule set. Observed: `9999963` x1, `9999965` x1, `9999966` x1, `9999970` x1,
+`9999971` x1, `9999973` x1. This capture proves both multicast request types
+in TCP mode and exercises the new rule 9999966.
 
-## Correspondance ATT&CK for ICS
+## False positives
 
-[`attack_navigator_layer.json`](attack_navigator_layer.json) est une couche
-MITRE ATT&CK Navigator prête à importer (matrice ICS) :
+- Engineering tools (ETS) also send SEARCH_REQUEST and DESCRIPTION_REQUEST;
+  the atomic multicast/description rules alone are weak signals.
+- The fingerprint value is the **combination**: a TCP tunnel plus hundreds of
+  DeviceDescriptorRead to swept addresses (9999962) and the correlated alert
+  9999969. A single read by an HMI does not reach the threshold.
+- `9999963` only fires if the capture includes a real interface
+  (`tcpdump -i <interface>`, not `-i lo`): the multicast leaves on the
+  external interface.
 
-| Technique | Pourquoi |
+## ATT&CK for ICS mapping
+
+[`attack_navigator_layer.json`](attack_navigator_layer.json) is a ready-to-import
+MITRE ATT&CK Navigator layer (ICS matrix):
+
+| Technique | Why |
 | --- | --- |
-| T0840 Network Connection Enumeration | le tunnel et le balayage du bus cartographient les communications |
-| T0846 Remote System Discovery | balayage DeviceDescriptorRead sur 1.1.1-1.1.255 |
-| T0846.003 Multicast Discovery | SEARCH_REQUEST vers 224.0.23.12:3671 |
-| T0888 Remote System Information Discovery | DESCRIPTION_REQUEST (nom, MAC, série, services) |
+| T0840 Network Connection Enumeration | the tunnel and bus sweep map communications |
+| T0846 Remote System Discovery | DeviceDescriptorRead sweep on 1.1.1-1.1.255 |
+| T0846.003 Multicast Discovery | SEARCH_REQUEST_EXTENDED and SEARCH_REQUEST to 224.0.23.12:3671 |
+| T0888 Remote System Information Discovery | DESCRIPTION_REQUEST over UDP (name, MAC, serial, services) |
 
-## Notes de lab (échecs conservés comme preuves de travail)
+The multicast requests leave through another interface and are absent from
+the `lo` TCP pcap. They are present in the supplementary TCP discovery pcap
+and in the UDP `eth0` capture. Rule 9999963 is absent from the main TCP pcap;
+rule 9999966 fires once on both discovery pcaps.
 
-- Le tunneling UDP vers 127.0.0.1 est refusé par la cible (« retry with --tcp ») ;
-  `--tcp` fonctionne. Pourquoi : en UDP il n'y a pas de connexion, la
-  passerelle doit renvoyer ses réponses à l'adresse inscrite dans le champ
-  HPAI de la requête, et sur loopback cette adresse (127.0.0.1) n'est jamais
-  une adresse distante valide : la passerelle refuse donc le tunnel. En TCP,
-  c'est la connexion elle-même qui porte l'adresse du client, aucun champ du
-  payload n'a besoin d'être routable.
-- `xknx` doit être installé d'abord (`pip install "oida-ics[knx]"`), sinon OIDA
-  s'interrompt avec « xknx library required ».
-- Une première capture sur `any` (LINUX_SLL2, linktype 276) ne peut pas être
-  relue par Suricata 7 hors ligne (« datalink type 276 not supported ») ;
-  recapture sur `-i lo` (EN10MB).
-- Un premier fichier de capture, écrasé par des essais ratés, ne contenait que
-  5 paquets UDP ; il a été retiré du dépôt.
+## Lab notes (failures kept as proof of work)
+
+- UDP tunneling to 127.0.0.1 is refused by the target ("retry with --tcp");
+  `--tcp` works. Why: in UDP there is no connection, the gateway must send its
+  replies to the address written in the request's HPAI field, and on loopback
+  that address (127.0.0.1) is never a valid remote address: the gateway refuses
+  the tunnel. In TCP, the connection itself carries the client address, no
+  payload field needs to be routable.
+- `xknx` must be installed first (`pip install "oida-ics[knx]"`), otherwise OIDA
+  aborts with "xknx library required".
+- A first capture on `any` (LINUX_SLL2, linktype 276) cannot be replayed by
+  Suricata 7 offline ("datalink type 276 not supported"); recaptured on
+  `-i lo` (EN10MB).
+- An early capture file, overwritten by failed attempts, contained only 5 UDP
+  packets; it was removed from the repository.
 
 ## Perspectives
 
-Le refus de l'UDP vient du loopback, pas d'une limite du protocole KNXnet/IP.
-Plusieurs labs permettraient de valider le tunneling UDP de bout en bout :
+The UDP refusal comes from loopback, not from a KNXnet/IP protocol limit.
+Several labs would validate UDP tunneling end to end:
 
-- **Deux conteneurs sur un bridge dédié** (par exemple
-  `podman network create knxlab`) : le mock dans l'un, OIDA dans l'autre.
-  Le tunnel UDP passe alors par de vraies adresses IP routables, le champ HPAI
-  est valide.
-- **Deux VM sur un réseau privé** (VirtualBox, incus) : même principe.
-- **Un vrai routeur KNX/IP** (par exemple Siemens N146 ou MDT SCN-IP100)
-  sur un segment Ethernet dédié, avec un poste d'ingénierie sous ETS.
-- **Un Raspberry Pi équipé d'une interface KNX IP**, servant de passerelle
-  sur le bus réel.
-- **En local sans conteneur** : lancer le mock sur l'adresse réelle de
-  l'interface (par exemple celle de `wlo1`) et tester
-  `oida knx <ip-de-wlo1> --gateway-scan --no-nat`, pour que le champ HPAI
-  contienne une adresse routable au lieu de 127.0.0.1.
+- **Two containers on a dedicated bridge** (e.g. `podman network create knxlab`):
+  the mock in one, OIDA in the other. The UDP tunnel then uses real routable
+  IP addresses and the HPAI field is valid. (Done: see `../oida-gateway-scan-udp/`.)
+- **Two VMs on a private network** (VirtualBox, incus): same principle.
+- **A real KNX/IP router** (e.g. Siemens N146 or MDT SCN-IP100) on a dedicated
+  Ethernet segment, with an engineering workstation running ETS.
+- **A Raspberry Pi with a KNX IP interface**, acting as a gateway on the real bus.
+- **Locally without a container**: run the mock on the real interface address
+  (e.g. `wlo1`'s) and test `oida knx <wlo1-ip> --gateway-scan --no-nat`, so the
+  HPAI field contains a routable address instead of 127.0.0.1.
 
-Dans chacun de ces cas, refaire la capture sur l'interface concernée et
-rejouer les règles : le SID 9999963 (SEARCH_REQUEST multicast), absent de notre
-capture `lo`, devrait enfin apparaître.
+In each case, recapture on the relevant interface and replay the rules: SID
+9999963 (multicast SEARCH_REQUEST), absent from our `lo` capture, should finally
+appear.
+
+## Counting method
+
+Alerts are counted in `eve.json` (field `signature_id`) after `make test-knx`
+with the global rule set. On `lo`, each packet is seen in both directions: do
+not add directions together. Gateway-to-client 0420 frames (bus indications,
+cEMI 2E) do not match the client probe rule (cEMI 11).

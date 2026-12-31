@@ -1,8 +1,18 @@
-Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-11 09:07 CET
-Nmap scan report for 127.0.0.1
-Host is up (0.0000080s latency).
-Not shown: 999 closed tcp ports (reset)
-PORT     STATE SERVICE
-1025/tcp open  NFS-or-IIS
-
-Nmap done: 1 IP address (1 host up) scanned in 3.29 seconds
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-30 06:31 UTC
+Pre-scan script results:
+| knx-gateway-discover:
+|   10.99.0.2:
+|     Body:
+|       HPAI:
+|         Port: 3671
+|       DIB_DEV_INFO:
+|         KNX address: 1.1.0
+|         Decive serial: 000000000000
+|         Multicast address: 224.0.23.12
+|         Device MAC address: 5e:c8:f8:19:4e:35
+|         Device friendly name: OIDA KNX Mock Server\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00
+|       DIB_SUPP_SVC_FAMILIES:
+|         KNXnet/IP Core version 2
+|         KNXnet/IP Device Management version 2
+|         KNXnet/IP Tunnelling version 2
+|_        KNXnet/IP Routing version 2

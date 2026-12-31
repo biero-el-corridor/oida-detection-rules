@@ -1,37 +1,61 @@
 <!-- Règles Wazuh (base OpenSearch) pour les empreintes KNX de ce dépôt.
      A installer dans /var/ossec/etc/rules/knx_suricata_rules.xml
      Plage de SIDs : 9999960-9999969 (OIDA TCP), 9999970-9999973 (Nmap NSE),
-     9999974-9999977 (OIDA UDP). IDs de règles : 100100-100110 (zone règles locales). -->
-<group name="suricata,knx,ics,">
+     9999974-9999977 (OIDA UDP). IDs de règles : 100101-100115 (zone règles locales).
 
-  <!-- OIDA gateway-scan TCP (PR KNX) -->
-  <rule id="100100" level="7">
-    <decoded_as>suricata-json</decoded_as>
-    <field name="alert.signature_id">^9999960$</field>
-    <description>KNX OIDA TCP : CONNECT_REQUEST tunnel TCP/3671 (SID 9999960)</description>
-  </rule>
+     Raccordement au pipeline Suricata NATIF de Wazuh (testé en lab sur
+     Wazuh manager 4.14.12) : le décodeur "json" natif extrait les champs
+     d'eve.json (alert.signature_id, src_ip, ...) et la règle native 86600
+     (0475-suricata_rules.xml) couvre les messages Suricata. Nos règles
+     s'y raccrochent par <if_sid>86600</if_sid> : AUCUN décodeur maison
+     n'est nécessaire (un décodeur custom "suricata-json" ne matche jamais,
+     le décodeur natif "json" étant évalué en premier).
+
+     Les SIDs 9999960 et 9999974 sont noalert cote Suricata (une ouverture de
+     flux seule ne doit pas alerter) : ils ne produisent aucun eve.json, donc
+     pas de règle Wazuh associée. -->
+<group name="suricata,knx,ics">
+
+  <!-- OIDA gateway-scan TCP -->
   <rule id="100101" level="7">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999961$</field>
     <description>KNX OIDA TCP : sonde TUNNELING_REQUEST DeviceDescriptorRead (SID 9999961)</description>
   </rule>
   <rule id="100102" level="9">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999962$</field>
-    <description>KNX OIDA TCP : rafale de sondes bus, >=20 en 600s (SID 9999962)</description>
+    <description>KNX OIDA TCP : rafale de sondes bus, &gt;=20 en 600s (SID 9999962)</description>
   </rule>
   <rule id="100103" level="7">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999963$</field>
-    <description>KNX : SEARCH_REQUEST multicast 224.0.23.12:3671 (SID 9999963)</description>
+    <description>KNX : SEARCH_REQUEST multicast 224.0.23.12, port libre (SID 9999963)</description>
   </rule>
   <rule id="100104" level="7">
-    <decoded_as>suricata-json</decoded_as>
-    <field name="alert.signature_id">^99999(64|65)$</field>
-    <description>KNX : DESCRIPTION_REQUEST TCP/UDP 3671 (SIDs 9999964/9999965)</description>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
+    <field name="alert.signature_id">^9999964$</field>
+    <description>KNX : DESCRIPTION_REQUEST TCP, port libre (SID 9999964)</description>
+  </rule>
+  <rule id="100114" level="7">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
+    <field name="alert.signature_id">^9999965$</field>
+    <description>KNX : DESCRIPTION_REQUEST UDP, port libre (SID 9999965)</description>
+  </rule>
+  <rule id="100115" level="7">
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
+    <field name="alert.signature_id">^9999966$</field>
+    <description>KNX OIDA : SEARCH_REQUEST_EXTENDED multicast xknx (SID 9999966)</description>
   </rule>
   <rule id="100105" level="12">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999969$</field>
     <description>KNX CRITIQUE : empreinte OIDA gateway-scan TCP (tunnel + rafale, SID 9999969)</description>
     <mitre>
@@ -44,22 +68,26 @@
 
   <!-- Nmap NSE knx-gateway-discover / knx-gateway-info -->
   <rule id="100106" level="7">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999970$</field>
     <description>KNX Nmap NSE : knx-gateway-discover SEARCH_REQUEST multicast (SID 9999970)</description>
   </rule>
   <rule id="100107" level="7">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999971$</field>
-    <description>KNX Nmap NSE : knx-gateway-info DESCRIPTION_REQUEST UDP/3671 (SID 9999971)</description>
+    <description>KNX Nmap NSE : knx-gateway-info DESCRIPTION_REQUEST UDP, port libre (SID 9999971)</description>
   </rule>
   <rule id="100108" level="5">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999972$</field>
     <description>KNX Nmap : sonde UDP vide vers 3671, préambule nmap -sU (SID 9999972)</description>
   </rule>
   <rule id="100109" level="12">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999973$</field>
     <description>KNX CRITIQUE : énumération Nmap NSE KNX, 2 requêtes depuis une même source (SID 9999973)</description>
     <mitre>
@@ -70,28 +98,27 @@
   </rule>
 
   <!-- OIDA gateway-scan en tunnel UDP -->
-  <rule id="100110" level="7">
-    <decoded_as>suricata-json</decoded_as>
-    <field name="alert.signature_id">^9999974$</field>
-    <description>KNX OIDA UDP : CONNECT_REQUEST tunnel UDP/3671 (SID 9999974)</description>
-  </rule>
   <rule id="100111" level="7">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999975$</field>
     <description>KNX OIDA UDP : sonde TUNNELING_REQUEST DeviceDescriptorRead, port data éphémère (SID 9999975)</description>
   </rule>
   <rule id="100112" level="9">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999976$</field>
-    <description>KNX OIDA UDP : rafale de sondes bus, >=20 en 600s (SID 9999976)</description>
+    <description>KNX OIDA UDP : rafale de sondes bus, &gt;=20 en 600s (SID 9999976)</description>
   </rule>
   <rule id="100113" level="12">
-    <decoded_as>suricata-json</decoded_as>
+    <if_sid>86600</if_sid>
+    <field name="event_type">^alert$</field>
     <field name="alert.signature_id">^9999977$</field>
     <description>KNX CRITIQUE : empreinte OIDA gateway-scan UDP (CONNECT + rafale, SID 9999977)</description>
     <mitre>
       <id>T0840</id>
       <id>T0846</id>
+      <id>T0846.003</id>
       <id>T0888</id>
     </mitre>
   </rule>

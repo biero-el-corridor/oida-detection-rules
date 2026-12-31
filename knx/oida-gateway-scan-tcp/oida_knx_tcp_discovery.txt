@@ -1,0 +1,23 @@
+[+] OIDA v1.0.6 | powered by @f0rw4rd
+KNX      10.99.0.2:3671  [*] Connecting to 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*] KNX connection type: TCP tunneling
+KNX      10.99.0.2:3671  [*] Executing scan...
+KNX      10.99.0.2:3671  [*] KNX Gateway: 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*] Scanning 1 device addresses
+KNX      10.99.0.2:3671  [*] Discovered 0 KNX devices
+KNX      10.99.0.2:3671  [*] Querying KNX gateway at 10.99.0.2:3671...
+KNX      10.99.0.2:3671  [+] Found gateway via unicast: OIDA KNX Mock Server
+KNX      10.99.0.2:3671  [*] Scanning for KNX/IP gateways via multicast...
+KNX      10.99.0.2:3671  [*] KNX Gateway at 10.99.0.2:3671
+KNX      10.99.0.2:3671  [*]   Friendly Name: OIDA KNX Mock Server
+KNX      10.99.0.2:3671  [*]   MAC Address: 5E:C8:F8:19:4E:35
+KNX      10.99.0.2:3671  [*]   Serial: 000000000000
+KNX      10.99.0.2:3671  [*]   KNX Address: 1.1.0
+KNX      10.99.0.2:3671  [*]   Multicast: 224.0.23.12
+KNX      10.99.0.2:3671  [*]   Services: CORE v2, DEVICE_MANAGEMENT v2, TUNNELING v2, ROUTING v2
+KNX      10.99.0.2:3671  [*]   Tunnelling: True, Routing: True
+KNX      10.99.0.2:3671  [*] Discovered 1 KNX/IP gateways
+KNX      10.99.0.2:3671  [!] No encryption - KNX protocol does not use encryption
+KNX      10.99.0.2:3671  [!] No authentication - KNX protocol does not require authentication
+KNX      10.99.0.2:3671  [*] Discovered host: 10.99.0.2 (KNX)
+KNX      10.99.0.2:3671  [*] Discovered service: 10.99.0.2:3671 (KNX)

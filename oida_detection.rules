@@ -999,7 +999,11 @@ alert enip any any -> any any (\
     metadata:mitre_ics T0888; \
     sid:9999810; rev:1; \
 )
+
+
 # OIDA KNX --gateway-scan detection (KNXnet/IP header: 06 10 svc(2) len(2))
+# Rev 4 : expire du xbit CONNECT porte a 1800 s (le scan mesure dure 1539 s ;
+# avec expire 60 le flag expirait avant les sondes et la correlation ne tirait pas).
 # Rev 3 (durcissement FP) : le content inclut la longueur totale exacte de la trame
 # (CONNECT 00 1A = 26 o, sonde 00 14 = 20 o, SEARCH/DESCRIPTION 00 0E = 14 o),
 # ce qui elimine les faux positifs sur des payloads non-KNX commencant par les memes octets.
@@ -1008,26 +1012,27 @@ alert enip any any -> any any (\
 # CONNECT (9999960) : noalert = pose le xbit sans logger d'alerte (ouverture de flux
 # seule = signal faible, trop verbeux sinon). SEARCH (9999963) : IP multicast fixee
 # par la spec (224.0.23.12) mais port libre.
-alert tcp any any -> any any (msg:"KNX OIDA - CONNECT_REQUEST tunnel TCP (xbit seul, noalert)"; flow:to_server,established,no_stream; content:"|06 10 02 05 00 1A|"; offset:0; depth:6; xbits:set,knx_tcp_connect,track ip_pair,expire 60; noalert; classtype:attempted-recon; priority:3; sid:9999960; rev:3;)
+alert tcp any any -> any any (msg:"KNX OIDA - CONNECT_REQUEST tunnel TCP (xbit seul, noalert)"; flow:to_server,established,no_stream; content:"|06 10 02 05 00 1A|"; offset:0; depth:6; xbits:set,knx_tcp_connect,track ip_pair,expire 1800; noalert; classtype:attempted-recon; priority:3; sid:9999960; rev:4;)
 alert tcp any any -> any any (msg:"KNX OIDA - TUNNELING_REQUEST DeviceDescriptorRead (sonde scan bus)"; flow:to_server,established,no_stream; content:"|06 10 04 20 00 14|"; offset:0; depth:6; content:"|11 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; xbits:set,knx_scan_probe,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999961; rev:3;)
 alert tcp any any -> any any (msg:"KNX OIDA - rafale scan bus (>=20 DeviceDescriptorRead en 600s)"; flow:to_server,established,no_stream; content:"|06 10 04 20 00 14|"; offset:0; depth:6; content:"|11 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; threshold:type both, track by_src, seconds 600, count 20; classtype:attempted-recon; priority:2; sid:9999962; rev:4;)
 alert udp any any -> 224.0.23.12 any (msg:"KNX OIDA - SEARCH_REQUEST multicast 224.0.23.12 (port libre)"; content:"|06 10 02 01 00 0E|"; offset:0; depth:6; xbits:set,knx_search,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999963; rev:3;)
+alert udp any any -> 224.0.23.12 any (msg:"KNX OIDA - SEARCH_REQUEST_EXTENDED multicast 224.0.23.12 (xknx, trame 20 octets, SRP 06 04 01 02 06 07)"; flow:to_server; dsize:20; content:"|06 10 02 0B 00 14|"; offset:0; depth:6; content:"|08 01|"; offset:6; depth:2; content:"|06 04 01 02 06 07|"; offset:14; depth:6; classtype:attempted-recon; priority:3; sid:9999966; rev:1;)
 alert tcp any any -> any any (msg:"KNX OIDA - DESCRIPTION_REQUEST TCP (port libre)"; flow:to_server,established,no_stream; content:"|06 10 02 03 00 0E|"; offset:0; depth:6; xbits:set,knx_desc_tcp,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999964; rev:3;)
 alert udp any any -> any any (msg:"KNX OIDA - DESCRIPTION_REQUEST UDP (port libre)"; content:"|06 10 02 03 00 0E|"; offset:0; depth:6; xbits:set,knx_desc_udp,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999965; rev:3;)
 alert tcp any any -> any any (msg:"KNX CRITICAL - OIDA gateway-scan fingerprint (CONNECT, rafale TUNNELING_REQUEST)"; flow:to_server,established; content:"|06 10|"; offset:0; depth:2; xbits:isset,knx_tcp_connect,track ip_pair; xbits:isset,knx_scan_probe,track ip_pair; threshold:type limit, track by_both, seconds 60, count 1; classtype:attempted-recon; priority:1; sid:9999969; rev:2;)
 
 
-# OIDA KNX --gateway-scan en tunnel UDP (variante UDP des SIDs 9999960-9999969, TCP)
+# OIDA KNX --gateway-scan en tunnel UDP (variante UDP des règles TCP 9999960-9999966 et 9999969)
 # Lab: bridge podman knxlab (10.99.0.0/24), mock Calimero 10.99.0.2:3671,
 # OIDA lance depuis un conteneur du meme reseau avec --no-nat (HPAI routable,
 # sinon la passerelle refuse le tunnel UDP comme sur loopback).
 # En tunnel UDP, les TUNNELING_REQUEST du bus passent sur le port data ephemere
 # (ici 33484) et apparaissent cote client en to_client ; la sonde a le cEMI
 # 2e 00 B0 60 a l'offset 10 (11 00 B0 60 en TCP), APCI 00 80 a l'offset 18.
-alert udp any any -> any any (msg:"KNX OIDA UDP - CONNECT_REQUEST tunnel UDP (xbit seul, noalert, port libre)"; flow:to_server; content:"|06 10 02 05 00 1A|"; offset:0; depth:6; xbits:set,knx_udp_connect,track ip_pair,expire 60; noalert; classtype:attempted-recon; priority:3; sid:9999974; rev:3;)
+alert udp any any -> any any (msg:"KNX OIDA UDP - CONNECT_REQUEST tunnel UDP (xbit seul, noalert, port libre)"; flow:to_server; content:"|06 10 02 05 00 1A|"; offset:0; depth:6; xbits:set,knx_udp_connect,track ip_pair,expire 1800; noalert; classtype:attempted-recon; priority:3; sid:9999974; rev:4;)
 alert udp any any -> any any (msg:"KNX OIDA UDP - TUNNELING_REQUEST DeviceDescriptorRead (sonde scan bus, port data ephemere)"; flow:to_client; content:"|06 10 04 20 00 14|"; offset:0; depth:6; content:"|2E 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; xbits:set,knx_udp_probe,track ip_pair,expire 60; classtype:attempted-recon; priority:3; sid:9999975; rev:2;)
 alert udp any any -> any any (msg:"KNX OIDA UDP - rafale scan bus (>=20 DeviceDescriptorRead en 600s)"; flow:to_client; content:"|06 10 04 20 00 14|"; offset:0; depth:6; content:"|2E 00 B0 60|"; offset:10; depth:4; content:"|00 80|"; offset:18; depth:2; threshold:type both, track by_src, seconds 600, count 20; classtype:attempted-recon; priority:2; sid:9999976; rev:2;)
-alert udp any any -> any any (msg:"KNX CRITICAL - OIDA oida-gateway-scan-tcp UDP fingerprint (CONNECT + sondes TUNNELING_REQUEST)"; flow:to_client; content:"|06 10 04 20 00 14|"; offset:0; depth:6; xbits:isset,knx_udp_connect,track ip_pair; xbits:isset,knx_udp_probe,track ip_pair; threshold:type limit, track by_both, seconds 60, count 1; classtype:attempted-recon; priority:1; sid:9999977; rev:1;)
+alert udp any any -> any any (msg:"KNX CRITICAL - OIDA gateway-scan UDP fingerprint (CONNECT + sondes TUNNELING_REQUEST)"; flow:to_client; content:"|06 10 04 20 00 14|"; offset:0; depth:6; xbits:isset,knx_udp_connect,track ip_pair; xbits:isset,knx_udp_probe,track ip_pair; threshold:type limit, track by_both, seconds 60, count 1; classtype:attempted-recon; priority:1; sid:9999977; rev:2;)
 
 
 # Nmap NSE KNX - scripts officiels knx-gateway-discover / knx-gateway-info (Nmap 7.95).
