@@ -1,0 +1,33 @@
+# Arrêt d'un automate Beckhoff TwinCAT par ADS (TCP, tout port)
+#
+# Détecte l'ordre WriteControl qui fait sortir l'automate de RUN, état par état,
+# puis son acceptation par l'automate, et la remise en RUN (priorité 2).
+# Envoyé par `oida ads <IP> --set-state <ETAT> --confirm`, mais aussi par tout
+# client ADS (pyads, TwinCAT XAE). MITRE ATT&CK ICS : T0858, T0816, T0881, T0888.
+#
+# Suricata n'a pas de module ADS. Octets testés, depuis le début des données TCP :
+#
+#   0..1    00 00, réservé (en-tête AMS/TCP)
+#   2..5    longueur AMS = 32 + DataLen (26..29) : reconnaît ADS sur tout port TCP
+#   22..23  CmdId : 01 ReadDeviceInfo, 04 ReadState, 05 WriteControl
+#   24..25  StateFlags : 04 00 requête, 05 00 réponse
+#   30..33  ErrorCode, 0 = pas d'erreur
+#   38..39  requête WriteControl : AdsState demandé
+#   38..41  réponse WriteControl : Result, 0 = accepté
+
+# Identification de l'automate, sans alerte
+alert tcp any any -> any any (msg:"ADS ReadDeviceInfo request"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|01 00 04 00|"; offset:22; depth:4; flowbits:set,ads.devinfo; noalert; sid:9999921; rev:4;)
+alert tcp any any -> any any (msg:"ADS ReadState request"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|04 00 04 00|"; offset:22; depth:4; flowbits:set,ads.readstate; noalert; sid:9999922; rev:4;)
+
+# Ordre du client, un SID par état demandé
+alert tcp any any -> any any (msg:"ADS WriteControl STOP request (PLC stop)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 04 00|"; offset:22; depth:4; fast_pattern; content:"|06 00|"; offset:38; depth:2; flowbits:set,ads.stop_req; metadata:mitre_ics T0858; classtype:attempted-dos; priority:2; sid:9999923; rev:4;)
+alert tcp any any -> any any (msg:"ADS WriteControl RESET request (PLC runtime reset)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 04 00|"; offset:22; depth:4; fast_pattern; content:"|02 00|"; offset:38; depth:2; flowbits:set,ads.stop_req; metadata:mitre_ics T0858; classtype:attempted-dos; priority:2; sid:9999924; rev:4;)
+alert tcp any any -> any any (msg:"ADS WriteControl CONFIG/RECONFIG request (TwinCAT config mode)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 04 00|"; offset:22; depth:4; fast_pattern; byte_test:2,>,14,38,little; byte_test:2,<,17,38,little; flowbits:set,ads.stop_req; metadata:mitre_ics T0858; classtype:attempted-dos; priority:2; sid:9999925; rev:4;)
+alert tcp any any -> any any (msg:"ADS WriteControl request to another non-RUN state (SHUTDOWN, IDLE, INVALID...)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 04 00|"; offset:22; depth:4; fast_pattern; byte_test:2,!=,2,38,little; byte_test:2,!=,5,38,little; byte_test:2,!=,6,38,little; byte_test:2,!=,15,38,little; byte_test:2,!=,16,38,little; flowbits:set,ads.stop_req; metadata:mitre_ics T0858; classtype:attempted-dos; priority:2; sid:9999926; rev:2;)
+
+# Remise en RUN : démarrage, efface le marqueur d'arrêt
+alert tcp any any -> any any (msg:"ADS WriteControl RUN request (PLC start)"; flow:to_server,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 04 00|"; offset:22; depth:4; fast_pattern; content:"|05 00|"; offset:38; depth:2; flowbits:unset,ads.stop_req; metadata:mitre_ics T0858; classtype:misc-activity; priority:2; sid:9999927; rev:3;)
+
+# Réponse de l'automate : arrêt accepté
+alert tcp any any -> any any (msg:"ADS WriteControl stop accepted by the PLC (request + OK response)"; flow:to_client,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 05 00|"; offset:22; depth:4; fast_pattern; content:"|00 00 00 00|"; offset:30; depth:4; content:"|00 00 00 00|"; offset:38; depth:4; flowbits:isset,ads.stop_req; metadata:mitre_ics T0858, mitre_ics T0816, mitre_ics T0881; classtype:attempted-dos; priority:1; sid:9999928; rev:2;)
+alert tcp any any -> any any (msg:"ADS PLC identified then stopped in one connection (ReadDeviceInfo + ReadState + WriteControl accepted)"; flow:to_client,established,no_stream; content:"|00 00|"; offset:0; depth:2; byte_math:bytes 4,offset 2,oper -,rvalue 32,result amslen,endian little; byte_test:4,=,amslen,26,little; content:"|05 00 05 00|"; offset:22; depth:4; fast_pattern; content:"|00 00 00 00|"; offset:30; depth:4; content:"|00 00 00 00|"; offset:38; depth:4; flowbits:isset,ads.stop_req; flowbits:isset,ads.devinfo; flowbits:isset,ads.readstate; metadata:mitre_ics T0888, mitre_ics T0858, mitre_ics T0816, mitre_ics T0881; classtype:attempted-dos; priority:1; sid:9999929; rev:4;)
